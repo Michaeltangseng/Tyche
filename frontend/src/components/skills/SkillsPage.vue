@@ -260,15 +260,35 @@
           </div>
           <form class="market-hero-form" @submit.prevent="addMarketSource">
             <input v-model.trim="sourceForm.url" type="url" :placeholder="t('settingsUi.marketHeroUrl')" />
-            <button class="primary-button" type="submit" :disabled="marketBusyId === 'source' || !sourceForm.url">+ {{ t('settingsUi.marketHeroAdd') }}</button>
+            <select v-model="sourceForm.group" :aria-label="t('settingsUi.marketGroup')">
+              <option value="">{{ t('settingsUi.marketGroupPick') }}</option>
+              <option v-for="name in customGroupNames" :key="name" :value="name">{{ name }}</option>
+              <option value="__new__">{{ t('settingsUi.marketGroupNew') }}</option>
+            </select>
+            <input
+              v-if="sourceForm.group === '__new__'"
+              v-model.trim="sourceForm.newGroup"
+              type="text"
+              maxlength="32"
+              :placeholder="t('settingsUi.marketGroupName')"
+              :aria-label="t('settingsUi.marketGroupName')"
+            />
+            <button class="primary-button" type="submit" :disabled="marketBusyId === 'source' || !sourceForm.url || !chosenGroup">+ {{ t('settingsUi.marketHeroAdd') }}</button>
           </form>
         </div>
         <p v-if="marketError" class="settings-banner" role="alert">{{ marketError }}</p>
 
         <section class="market-catalog">
-          <div class="market-section-head">
-            <h3>{{ t('settingsUi.marketCatalogTitle') }}</h3>
-            <span>{{ t('settingsUi.marketTotal', { count: catalog.length }) }}</span>
+          <div v-if="marketTabs.length" class="skills-subtabs market-sources" role="tablist">
+            <button
+              v-for="source in marketTabs"
+              :key="source.key"
+              type="button"
+              :class="{ active: marketTabKey === source.key }"
+              :title="source.title"
+              @click="selectMarketTab(source)"
+            >{{ source.name }}</button>
+            <button v-if="gitTabSelected" class="chip danger" type="button" @click="removeMarketSource">{{ t('settingsUi.marketRemoveSource') }}</button>
           </div>
           <div class="skills-chips">
             <button type="button" :class="{ active: catalogCategory === 'all' }" @click="catalogCategory = 'all'">{{ t('settingsUi.nativeAll') }}</button>
@@ -280,10 +300,29 @@
               @click="catalogCategory = key"
             >{{ categoryLabel(key) }}</button>
           </div>
-          <p v-if="catalogLoading" class="settings-note">{{ t('common.loading') }}</p>
-          <p v-else-if="!catalogVisible.length" class="settings-note">{{ t('settingsUi.marketNoEntries') }}</p>
+          <p v-if="marketListLoading && !marketListCount" class="settings-note">{{ t('common.loading') }}</p>
+          <p v-else-if="!marketListCount" class="settings-note">{{ t('settingsUi.marketNoEntries') }}</p>
+          <div v-else-if="gitTabSelected" class="skills-grid">
+            <article v-for="entry in marketVisible" :key="entry.token" class="skill-card market-card">
+              <header>
+                <span class="skill-avatar" :class="avatarTone(entry.name)">{{ entry.name.slice(0, 1).toUpperCase() }}</span>
+                <div><strong>{{ entry.name }}</strong><small>{{ entry.relativePath || '/' }}</small></div>
+                <span v-if="entry.installed" class="skill-installed">{{ t('settingsUi.marketInstalled') }}</span>
+              </header>
+              <p>{{ entry.description || t('settingsUi.noDescription') }}</p>
+              <footer>
+                <span class="skill-category" :class="skillCategoryKey(entry)">{{ categoryLabel(skillCategoryKey(entry)) }}</span>
+                <span v-if="entry.repoMode" class="skill-category other">{{ t('settingsUi.repoSkillBadge') }}</span>
+                <template v-if="entry.installed">
+                  <button v-if="!entry.upToDate" class="skill-promote" type="button" :disabled="marketBusyId === entry.token" @click="updateEntry(entry)">{{ t('settingsUi.marketUpdate') }}</button>
+                  <button class="skills-row-action danger" type="button" :disabled="marketBusyId === entry.token" @click="removeEntry(entry)">{{ t('settingsUi.marketRemove') }}</button>
+                </template>
+                <button v-else class="skill-promote" type="button" :disabled="marketBusyId === entry.token || !entry.validName" @click="installEntry(entry)">{{ t('settingsUi.marketAdd') }}</button>
+              </footer>
+            </article>
+          </div>
           <div v-else class="skills-grid">
-            <article v-for="entry in catalogVisible" :key="entry.id" class="skill-card market-card">
+            <article v-for="entry in catalogVisible" :key="entry.id + entry.subpath" class="skill-card market-card">
               <header>
                 <span class="skill-avatar" :class="avatarTone(entry.name)">{{ entry.name.slice(0, 1).toUpperCase() }}</span>
                 <div><strong>{{ entry.name }}</strong><small>{{ entry.source }}</small></div>
@@ -298,56 +337,6 @@
             </article>
           </div>
         </section>
-
-        <div class="market-section-head">
-          <h3>{{ t('settingsUi.marketMySources') }}</h3>
-        </div>
-
-        <div v-if="marketSources.length" class="skills-subtabs market-sources" role="tablist">
-          <button
-            v-for="source in marketSources"
-            :key="source.id"
-            type="button"
-            :class="{ active: marketSourceId === source.id }"
-            :title="source.url"
-            @click="selectMarketSource(source)"
-          >{{ source.ref || 'HEAD' }}<template v-if="source.subpath"> · {{ source.subpath }}</template></button>
-          <button class="chip danger" type="button" @click="removeMarketSource">{{ t('settingsUi.marketRemoveSource') }}</button>
-        </div>
-        <p v-else class="settings-note">{{ t('settingsUi.marketNoSources') }}</p>
-
-        <div v-if="marketSources.length" class="skills-chips">
-          <button type="button" :class="{ active: marketCategory === 'all' }" @click="marketCategory = 'all'">{{ t('settingsUi.nativeAll') }}</button>
-          <button
-            v-for="key in SKILL_CATEGORY_KEYS"
-            :key="key"
-            type="button"
-            :class="{ active: marketCategory === key }"
-            @click="marketCategory = key"
-          >{{ categoryLabel(key) }}</button>
-        </div>
-
-        <p v-if="marketLoading" class="settings-note">{{ t('common.loading') }}</p>
-        <p v-else-if="marketSources.length && !marketVisible.length" class="settings-note">{{ t('settingsUi.marketNoEntries') }}</p>
-        <div v-else-if="marketVisible.length" class="skills-grid">
-          <article v-for="entry in marketVisible" :key="entry.token" class="skill-card market-card">
-            <header>
-              <span class="skill-avatar" :class="avatarTone(entry.name)">{{ entry.name.slice(0, 1).toUpperCase() }}</span>
-              <div><strong>{{ entry.name }}</strong><small>{{ entry.relativePath || '/' }}</small></div>
-              <span v-if="entry.installed" class="skill-installed">{{ t('settingsUi.marketInstalled') }}</span>
-            </header>
-            <p>{{ entry.description || t('settingsUi.noDescription') }}</p>
-            <footer>
-              <span class="skill-category" :class="skillCategoryKey(entry)">{{ categoryLabel(skillCategoryKey(entry)) }}</span>
-              <span v-if="entry.repoMode" class="skill-category other">{{ t('settingsUi.repoSkillBadge') }}</span>
-              <template v-if="entry.installed">
-                <button v-if="!entry.upToDate" class="skill-promote" type="button" :disabled="marketBusyId === entry.token" @click="updateEntry(entry)">{{ t('settingsUi.marketUpdate') }}</button>
-                <button class="skills-row-action danger" type="button" :disabled="marketBusyId === entry.token" @click="removeEntry(entry)">{{ t('settingsUi.marketRemove') }}</button>
-              </template>
-              <button v-else class="skill-promote" type="button" :disabled="marketBusyId === entry.token || !entry.validName" @click="installEntry(entry)">{{ t('settingsUi.marketAdd') }}</button>
-            </footer>
-          </article>
-        </div>
       </section>
     </template>
 
@@ -395,16 +384,18 @@ const nativePage = ref(1)
 const selectedNative = ref([])
 
 const catalog = ref([])
+const catalogSources = ref([])
+const catalogSourceId = ref('')
 const catalogCategory = ref('all')
 const catalogLoading = ref(false)
+const marketTabKey = ref('')
 const marketSources = ref([])
 const marketSourceId = ref('')
 const marketEntries = ref([])
-const marketCategory = ref('all')
 const marketLoading = ref(false)
 const marketBusyId = ref('')
 const marketError = ref('')
-const sourceForm = reactive({ url: '' })
+const sourceForm = reactive({ url: '', group: '', newGroup: '' })
 
 const skills = computed(() => inventory.value.skills || [])
 const agentLabelsAll = computed(() => inventory.value.agentLabels || {})
@@ -440,9 +431,41 @@ const pageCount = computed(() => Math.max(1, Math.ceil(nativeFiltered.value.leng
 const nativePaged = computed(() => nativeFiltered.value.slice((nativePage.value - 1) * PAGE_SIZE, nativePage.value * PAGE_SIZE))
 const allPageSelected = computed(() => nativePaged.value.length > 0 && nativePaged.value.every(skill => selectedNative.value.includes(skill.id)))
 const marketVisible = computed(() => marketEntries.value.filter(entry => (
-  marketCategory.value === 'all' || skillCategoryKey(entry) === marketCategory.value
+  catalogCategory.value === 'all' || skillCategoryKey(entry) === catalogCategory.value
 )))
-const catalogVisible = computed(() => catalog.value.filter(entry => (
+const marketTabs = computed(() => [
+  ...catalogSources.value.map(source => ({
+    key: `builtin:${source.id}`,
+    id: source.id,
+    kind: 'builtin',
+    name: source.name,
+    title: source.name,
+  })),
+  ...customMarketTabs.value,
+])
+const customGroupNames = computed(() => [...new Set(marketSources.value.map(source => source.group).filter(Boolean))])
+const customMarketTabs = computed(() => {
+  const groups = new Map()
+  for (const source of marketSources.value) {
+    const name = source.group || gitSourceLabel(source)
+    const key = source.group ? `custom:${source.group}` : `git:${source.id}`
+    const current = groups.get(key) || { key, id: source.id, kind: 'custom', name, title: source.group || source.url, ids: [] }
+    current.ids.push(source.id)
+    groups.set(key, current)
+  }
+  return [...groups.values()]
+})
+const selectedCustomTab = computed(() => customMarketTabs.value.find(tab => tab.key === marketTabKey.value) || null)
+const gitTabSelected = computed(() => Boolean(selectedCustomTab.value))
+const marketListLoading = computed(() => (gitTabSelected.value ? marketLoading.value : catalogLoading.value))
+const marketListCount = computed(() => (gitTabSelected.value ? marketVisible.value.length : catalogVisible.value.length))
+const chosenGroup = computed(() => (
+  sourceForm.group === '__new__' ? sourceForm.newGroup : sourceForm.group
+))
+const catalogForSource = computed(() => catalog.value.filter(entry => (
+  !catalogSourceId.value || entry.source === catalogSourceId.value
+)))
+const catalogVisible = computed(() => catalogForSource.value.filter(entry => (
   catalogCategory.value === 'all' || skillCategoryKey(entry) === catalogCategory.value
 )))
 
@@ -540,21 +563,59 @@ async function load() {
   }
 }
 
+function gitSourceLabel(source) {
+  try {
+    const parts = new URL(source.url).pathname.split('/').filter(Boolean)
+    const repo = String(parts.at(-1) || '').replace(/\.git$/, '')
+    const owner = parts.length > 1 ? parts.at(-2) : ''
+    if (owner && repo) return `${owner}/${repo}`
+    return repo || source.url
+  } catch {
+    return source.url
+  }
+}
+
+function ensureMarketTab() {
+  if (marketTabs.value.some(tab => tab.key === marketTabKey.value)) return
+  const first = catalogSources.value[0]
+  marketTabKey.value = first ? `builtin:${first.id}` : ''
+  catalogSourceId.value = first?.id || ''
+}
+
 function switchToMarket() {
   view.value = 'market'
   if (!catalog.value.length) loadCatalog()
-  if (!marketSources.value.length) {
-    loadMarketSources()
-  } else if (marketSourceId.value && !marketEntries.value.length) {
-    loadMarketEntries(marketSourceId.value)
+  if (!marketSources.value.length) loadMarketSourceList()
+}
+
+async function selectMarketTab(source) {
+  marketTabKey.value = source.key
+  if (source.kind === 'builtin') {
+    catalogSourceId.value = source.id
+    return
   }
+  marketSourceId.value = source.ids?.[0] || source.id
+  await loadGroupEntries(source.ids?.length ? source.ids : [source.id])
+}
+
+function applyCatalog(payload) {
+  const entries = Array.isArray(payload) ? payload : (payload?.entries || [])
+  const sources = Array.isArray(payload?.sources) && payload.sources.length
+    ? payload.sources
+    : [...new Map(entries.filter(entry => entry.source).map(entry => [entry.source, { id: entry.source, name: entry.source }])).values()]
+  catalog.value = entries
+  catalogSources.value = sources
+  if (!sources.some(source => source.id === catalogSourceId.value)) {
+    catalogSourceId.value = sources[0]?.id || ''
+  }
+  ensureMarketTab()
 }
 
 async function loadCatalog() {
   if (typeof props.api?.marketCatalog !== 'function') return
   catalogLoading.value = true
   try {
-    catalog.value = await props.api.marketCatalog()
+    applyCatalog(await props.api.marketCatalog())
   } catch (caught) {
     marketError.value = errorText(caught)
   } finally {
@@ -567,7 +628,15 @@ async function installCatalog(entry) {
   marketBusyId.value = entry.id
   marketError.value = ''
   try {
-    await props.api.marketInstallCatalog({ id: entry.id })
+    await props.api.marketInstallCatalog({
+      id: entry.id,
+      ...(entry.url && entry.subpath && entry.name
+        ? { url: entry.url, ref: entry.ref || '', subpath: entry.subpath, name: entry.name }
+        : {}),
+    })
+    catalog.value = catalog.value.map(item => (
+      item.id === entry.id && item.subpath === entry.subpath ? { ...item, installed: true } : item
+    ))
     await Promise.all([loadCatalog(), load()])
   } catch (caught) {
     marketError.value = errorText(caught)
@@ -586,31 +655,36 @@ async function loadMarketSourceList() {
   if (typeof props.api?.marketSources !== 'function') return
   try {
     marketSources.value = await props.api.marketSources()
-    if (!marketSources.value.some(source => source.id === marketSourceId.value)) {
-      marketSourceId.value = marketSources.value[0]?.id || ''
+    if (marketSourceId.value && !marketSources.value.some(source => source.id === marketSourceId.value)) {
+      marketSourceId.value = ''
+      marketEntries.value = []
     }
+    ensureMarketTab()
   } catch {
     /* the stat card stays at zero when the list cannot be read */
   }
 }
 
-async function loadMarketSources() {
-  if (typeof props.api?.marketSources !== 'function') return
+async function loadGroupEntries(ids) {
+  const sourceIds = ids.filter(Boolean)
+  const tabKey = marketTabKey.value
+  marketLoading.value = true
+  marketError.value = ''
+  const collected = []
   try {
-    marketSources.value = await props.api.marketSources()
-    if (!marketSources.value.some(source => source.id === marketSourceId.value)) {
-      marketSourceId.value = marketSources.value[0]?.id || ''
-      marketEntries.value = []
+    for (const sourceId of sourceIds) {
+      const result = await props.api.marketPreview({ sourceId })
+      if (marketTabKey.value !== tabKey) return
+      collected.push(...(result.entries || []))
     }
-    if (marketSourceId.value) await loadMarketEntries(marketSourceId.value)
+    if (marketTabKey.value !== tabKey) return
+    marketEntries.value = collected
   } catch (caught) {
+    marketEntries.value = []
     marketError.value = errorText(caught)
+  } finally {
+    marketLoading.value = false
   }
-}
-
-async function selectMarketSource(source) {
-  marketSourceId.value = source.id
-  await loadMarketEntries(source.id)
 }
 
 async function loadMarketEntries(sourceId) {
@@ -629,14 +703,19 @@ async function loadMarketEntries(sourceId) {
 }
 
 async function addMarketSource() {
-  if (marketBusyId.value || !sourceForm.url) return
+  if (marketBusyId.value || !sourceForm.url || !chosenGroup.value) return
   marketBusyId.value = 'source'
   marketError.value = ''
   try {
-    const source = await props.api.marketAddSource({ url: sourceForm.url })
+    const group = chosenGroup.value
+    const source = await props.api.marketAddSource({ url: sourceForm.url, group })
     sourceForm.url = ''
+    sourceForm.newGroup = ''
+    await loadMarketSourceList()
     marketSourceId.value = source.id
-    await loadMarketSources()
+    marketTabKey.value = group ? `custom:${group}` : `git:${source.id}`
+    const tab = customMarketTabs.value.find(item => item.key === marketTabKey.value)
+    await loadGroupEntries(tab?.ids || [source.id])
   } catch (caught) {
     marketError.value = errorText(caught)
   } finally {
@@ -645,14 +724,18 @@ async function addMarketSource() {
 }
 
 async function removeMarketSource() {
-  if (!marketSourceId.value || marketBusyId.value) return
+  const ids = selectedCustomTab.value?.ids || []
+  if (!ids.length || marketBusyId.value) return
   marketBusyId.value = 'source'
   marketError.value = ''
   try {
-    await props.api.marketRemoveSource({ sourceId: marketSourceId.value })
+    for (const sourceId of ids) {
+      await props.api.marketRemoveSource({ sourceId })
+    }
     marketSourceId.value = ''
     marketEntries.value = []
-    await loadMarketSources()
+    marketTabKey.value = ''
+    await loadMarketSourceList()
   } catch (caught) {
     marketError.value = errorText(caught)
   } finally {
@@ -777,11 +860,8 @@ async function afterDelete(result) {
   deleteOpen.value = false
   deleteTarget.value = null
   if (!result?.removed) return
-  await load()
-  if (view.value === 'market') {
-    await loadCatalog()
-    if (marketSourceId.value && marketEntries.value.length) await loadMarketEntries(marketSourceId.value)
-  }
+  await Promise.all([load(), loadCatalog()])
+  if (selectedCustomTab.value?.ids?.length) await loadGroupEntries(selectedCustomTab.value.ids)
 }
 
 let unsubscribe = null
@@ -918,13 +998,17 @@ onBeforeUnmount(() => {
 .skills-empty-card small { color: var(--muted); font-size: 11px; }
 .skills-empty-card em { margin-left: auto; color: var(--muted); font-style: normal; }
 
-.market-hero { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 18px 20px; border: 1px solid color-mix(in srgb, #2dd4bf 35%, var(--border)); border-radius: 12px; background: linear-gradient(100deg, color-mix(in srgb, #0e2b2a 78%, var(--bg)), color-mix(in srgb, #123a3a 52%, var(--bg))); }
+.market-hero { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px 16px; align-items: center; padding: 18px 20px; border: 1px solid color-mix(in srgb, #2dd4bf 35%, var(--border)); border-radius: 12px; background: linear-gradient(100deg, color-mix(in srgb, #0e2b2a 78%, var(--bg)), color-mix(in srgb, #123a3a 52%, var(--bg))); }
 .market-hero-icon { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 10px; background: #2dd4bf; color: #06201e; font-size: 20px; font-weight: 800; }
-.market-hero-copy { display: grid; gap: 4px; }
+.market-hero-copy { display: grid; gap: 4px; min-width: 0; }
 .market-hero-copy strong { font-size: 18px; }
 .market-hero-copy small { color: color-mix(in srgb, var(--text-soft) 80%, #2dd4bf); font-size: 12px; }
-.market-hero-form { display: flex; flex: 1; gap: 8px; min-width: 320px; justify-content: flex-end; }
-.market-hero-form input { flex: 1; min-width: 200px; height: 38px; padding: 0 12px; border: 1px solid color-mix(in srgb, #2dd4bf 40%, var(--border)); border-radius: 8px; background: color-mix(in srgb, #06181a 45%, var(--surface)); color: var(--text); font: inherit; }
+.market-hero-form { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+.market-hero-form input,
+.market-hero-form select { height: 38px; padding: 0 12px; border: 1px solid color-mix(in srgb, #2dd4bf 40%, var(--border)); border-radius: 8px; background: color-mix(in srgb, #06181a 45%, var(--surface)); color: var(--text); font: inherit; }
+.market-hero-form input { flex: 1 1 220px; min-width: 180px; }
+.market-hero-form select { flex: 0 1 160px; }
+.market-hero-form .primary-button { flex: none; }
 .link-button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 11px; cursor: pointer; padding: 0; }
 .market-catalog { display: grid; gap: 8px; }
 .market-section-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 6px 0 2px; }

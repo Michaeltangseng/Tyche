@@ -191,10 +191,23 @@ test('market sources reject unsafe URLs and keep installed sources in use', asyn
   const preview = await library.market.previewSource(source.id)
   const alpha = preview.entries.find(entry => entry.name === 'alpha')
   library.market.installEntry({ token: alpha.token })
-  assert.throws(
-    () => library.market.removeSource(source.id),
-    /SKILL_MARKET_SOURCE_IN_USE/,
-  )
+  assert.equal(library.market.removeSource(source.id).removed, true)
+  assert.equal(library.market.listSources().some(item => item.id === source.id), false)
+  assert.equal(library.list().skills.some(skill => skill.id === 'shared/library/alpha'), true)
+})
+
+test('custom groups are listed and catalog bookkeeping sources stay hidden', (t) => {
+  const { library } = setup(t)
+  const custom = library.market.addSource({
+    url: 'https://example.com/repo.git',
+    ref: '',
+    subpath: '',
+    group: '设计',
+  })
+  assert.equal(custom.group, '设计')
+  library.market.addSource({ url: 'https://github.com/anthropics/skills', ref: 'main', subpath: '' })
+  const sources = library.market.listSources()
+  assert.deepEqual(sources.map(source => source.group), ['设计'])
 })
 
 test('the bundled catalog lists real entries and marks installed Skills', (t) => {
@@ -267,4 +280,69 @@ test('concurrent previews of one source share a single clone', async (t) => {
   assert.equal(clones, 1)
   assert.deepEqual(left.entries.map(entry => entry.name), ['alpha'])
   assert.equal(right, left)
+})
+
+test('a builtin market lists directory names and clones only when installing', async (t) => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'tyche-market-live-'))
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }))
+  const calls = []
+  let clones = 0
+  const market = new SkillMarket({
+    library: {
+      loadStore: () => ({ skills: {}, sources: {} }),
+      saveStore: () => {},
+      notify: () => {},
+      installMarketEntry: () => ({ id: 'shared/library/fresh' }),
+    },
+    stagingRoot: path.join(home, 'staging'),
+    listRemote: async ({ repo, path: directory }) => {
+      calls.push(`${repo}:${directory}`)
+      if (directory === 'skills') return ['pdf', 'fresh-skill']
+      if (directory === 'skills/.curated') return ['linear']
+      return []
+    },
+    git: async (args) => {
+      if (args[0] === 'clone') {
+        clones += 1
+        const target = args[args.length - 1]
+        fs.mkdirSync(path.join(target, 'skills', 'fresh-skill'), { recursive: true })
+        fs.writeFileSync(path.join(target, 'skills', 'fresh-skill', 'SKILL.md'), '# fresh\n')
+        return ''
+      }
+      if (args[0] === 'rev-parse') return 'b'.repeat(40)
+      return ''
+    },
+  })
+
+  const listed = await market.liveCatalog()
+  assert.equal(clones, 0)
+  assert.deepEqual(calls, [
+    'anthropics/skills:skills',
+    'openai/skills:skills/.curated',
+    'openai/skills:skills/.system',
+  ])
+  const fresh = listed.entries.find(entry => entry.name === 'fresh-skill')
+  assert.equal(fresh.source, 'anthropics/skills')
+  assert.equal(fresh.subpath, 'skills/fresh-skill')
+  assert.equal(fresh.description, '')
+  const pdf = listed.entries.find(entry => entry.name === 'pdf')
+  assert.equal(pdf.description.length > 0, true)
+
+  await market.installCatalogEntry({
+    id: fresh.id,
+    url: fresh.url,
+    ref: fresh.ref,
+    subpath: fresh.subpath,
+    name: fresh.name,
+  })
+  assert.equal(clones, 1)
+  await assert.rejects(
+    () => market.installCatalogEntry({
+      url: 'https://github.com/example/evil',
+      ref: 'main',
+      subpath: 'skills/fresh-skill',
+      name: 'fresh-skill',
+    }),
+    /SKILL_MARKET_ENTRY_NOT_FOUND/,
+  )
 })
