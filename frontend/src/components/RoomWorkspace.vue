@@ -173,6 +173,7 @@
                     :content="entry.message.content"
                     :mention-profiles="mentionProfiles"
                     :class="{ 'room-message-streaming': isWorking(entry.message) }"
+                    @preview="emit('preview-reference', $event)"
                   />
                   <MarkdownMessage
                     v-else-if="liveFor(entry.message)?.text"
@@ -181,6 +182,7 @@
                     :content="liveFor(entry.message).text"
                     :mention-profiles="mentionProfiles"
                     aria-live="polite"
+                    @preview="emit('preview-reference', $event)"
                   />
                   <p v-else-if="isWorking(entry.message) && !entry.handoffs.length" class="room-thinking" aria-live="polite">{{ t('room.thinkingNow') }}</p>
                   <div v-if="entry.handoffs.length" class="room-handoff-list">
@@ -213,6 +215,7 @@
                         class="room-message-handoff"
                         :content="handoff.message.content"
                         :mention-profiles="mentionProfiles"
+                        @preview="emit('preview-reference', $event)"
                       />
                     </div>
                   </div>
@@ -631,7 +634,7 @@ const props = defineProps({
   openRequest: { type: Object, default: null },
   filesOpen: { type: Boolean, default: false },
 })
-const emit = defineEmits(['create-request-consumed', 'active-change', 'toggle-files', 'open-files', 'configure-workspace'])
+const emit = defineEmits(['create-request-consumed', 'active-change', 'toggle-files', 'open-files', 'configure-workspace', 'preview-reference'])
 
 const {
   rooms,

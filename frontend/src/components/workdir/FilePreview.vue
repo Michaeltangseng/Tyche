@@ -22,7 +22,7 @@
         </button>
       </div>
     </header>
-    <p v-if="error" class="file-preview-error" role="alert">{{ error }}</p>
+    <p v-if="error" class="file-preview-error" role="alert">{{ translateError(error) }}</p>
     <template v-if="preview">
       <section v-if="secretName && !revealed" class="file-preview-secret" role="alert">
         <p>{{ t('workdir.preview.secretWarning') }}</p>
@@ -67,6 +67,7 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { translateError } from '../../i18n.js'
 import {
   CheckmarkCircleOutline,
   ChevronForwardOutline,

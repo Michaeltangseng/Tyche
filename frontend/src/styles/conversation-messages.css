@@ -993,6 +993,21 @@
 .markdown-body li > ul,
 .markdown-body li > ol { margin-top: 4px; margin-bottom: 0; }
 .markdown-body strong { color: var(--text); font-weight: 700; }
+.markdown-body .message-file-ref {
+  padding: 2px 5px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--surface-raised);
+  color: var(--accent-text);
+  font: inherit;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.markdown-body a.message-file-ref { display: inline; }
+.markdown-body .message-link-ref { cursor: pointer; }
 .markdown-body code {
   padding: 2px 5px;
   border-radius: 4px;

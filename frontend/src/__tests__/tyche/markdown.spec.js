@@ -71,6 +71,19 @@ describe('Markdown messages', () => {
     expect(wrapper.get('a').attributes('href')).toBeUndefined()
   })
 
+  it('makes a workspace path and a web link open a preview', async () => {
+    const wrapper = mount(MarkdownMessage, {
+      props: { content: '见 `docs/plan.md` 和 [说明](https://example.com/docs)。\n\n```text\ndocs/plan.md\n```' },
+    })
+    const file = wrapper.get('[data-file-path="docs/plan.md"]')
+    expect(file.element.tagName).toBe('BUTTON')
+    expect(wrapper.find('pre [data-file-path]').exists()).toBe(false)
+    await file.trigger('click')
+    expect(wrapper.emitted('preview')[0]).toEqual([{ kind: 'file', path: 'docs/plan.md' }])
+    await wrapper.get('[data-link-url="https://example.com/docs"]').trigger('click')
+    expect(wrapper.emitted('preview')[1]).toEqual([{ kind: 'link', url: 'https://example.com/docs' }])
+  })
+
   it('adds a copy action to fenced code blocks', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, 'clipboard', {

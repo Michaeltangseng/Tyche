@@ -17,12 +17,16 @@
       tabindex="-1"
     >
       <header class="project-room-drawer-header">
-        <span class="project-room-drawer-title">{{ t('room.files') }}</span>
+        <div class="project-room-drawer-tabs" role="tablist" :aria-label="t('room.files')">
+          <button type="button" role="tab" :aria-selected="tab === 'files'" :class="{ active: tab === 'files' }" @click="tab = 'files'">{{ t('room.files') }}</button>
+          <button type="button" role="tab" :aria-selected="tab === 'web'" :class="{ active: tab === 'web' }" @click="tab = 'web'">{{ t('room.webPreview') }}</button>
+        </div>
         <button class="icon-button" type="button" :title="t('room.closeDrawer')" :aria-label="t('room.closeDrawer')" @click="$emit('close')">
           <CloseOutline />
         </button>
       </header>
       <section
+        v-show="tab === 'files'"
         ref="filesPanel"
         class="project-room-drawer-body project-room-drawer-files"
         :class="{ 'preview-hidden': !previewVisible }"
@@ -51,6 +55,23 @@
         />
         <FilePreview v-if="previewVisible" :controller="previewController" />
       </section>
+      <section v-show="tab === 'web'" class="project-room-drawer-body web-preview">
+        <form class="web-preview-bar" @submit.prevent="commitWebDraft">
+          <input
+            v-model="webDraft"
+            class="web-preview-url"
+            type="text"
+            spellcheck="false"
+            autocomplete="off"
+            :placeholder="t('room.webPreviewEmpty')"
+            :aria-label="t('room.webPreviewAddress')"
+          />
+          <button class="secondary-button" type="submit">{{ t('room.webPreviewGo') }}</button>
+          <button class="secondary-button" type="button" :disabled="!webDraft.trim()" @click="openWeb">{{ t('room.webPreviewOpen') }}</button>
+        </form>
+        <p v-show="!webUrl" class="project-room-drawer-empty">{{ t('room.webPreviewEmpty') }}</p>
+        <div v-show="webUrl" ref="webHost" class="web-preview-host" />
+      </section>
 
       <div
         class="project-room-drawer-resize"
@@ -64,8 +85,9 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { CloseOutline, EyeOffOutline, EyeOutline } from '@vicons/ionicons5'
+import { desktopApi } from '../desktop.js'
 import { t } from '../i18n.js'
 import { useWorkdirTree } from '../composables/useWorkdirTree.js'
 import WorkdirTree from './workdir/WorkdirTree.vue'
@@ -75,6 +97,7 @@ const props = defineProps({
   api: { type: Object, required: true },
   roomId: { type: String, required: true },
   width: { type: Number, default: 420 },
+  previewRequest: { type: Object, default: null },
 })
 const emit = defineEmits(['close', 'resize'])
 
@@ -83,6 +106,11 @@ const filesPanel = ref(null)
 const drawer = ref(false)
 let drawerMediaQuery = null
 const previewVisible = ref(true)
+const tab = ref('files')
+const webUrl = ref('')
+const webDraft = ref('')
+const webHost = ref(null)
+let webObserver = null
 const treeHeight = ref(42)
 let resizeState = null
 let fileResizeState = null
@@ -214,12 +242,96 @@ watch(drawer, (value) => {
   document.body.classList.toggle('project-room-drawer-open', value)
 })
 
+function normalizedWebUrl(value) {
+  const text = String(value || '').trim()
+  if (!text) return ''
+  const withScheme = /^https?:\/\//i.test(text)
+    ? text
+    : /^(localhost|127\.0\.0\.1)(:|\/|$)/i.test(text) ? `http://${text}` : `https://${text}`
+  try {
+    const url = new URL(withScheme)
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return ''
+    if (url.username || url.password) return ''
+    return url.href
+  } catch { return '' }
+}
+
+function commitWebDraft() {
+  const next = normalizedWebUrl(webDraft.value)
+  if (!next) return
+  webDraft.value = next
+  webUrl.value = next
+  void nextTick().then(() => syncWebPreview())
+}
+
+function openWeb() {
+  const next = normalizedWebUrl(webDraft.value)
+  if (!next) return
+  window.open(next, '_blank', 'noopener,noreferrer')
+}
+
+function webBounds() {
+  const rect = webHost.value?.getBoundingClientRect?.()
+  if (!rect || rect.width < 40 || rect.height < 40) return null
+  return {
+    x: Math.round(rect.x),
+    y: Math.round(rect.y),
+    width: Math.round(rect.width),
+    height: Math.round(rect.height),
+  }
+}
+
+async function syncWebPreview() {
+  const api = desktopApi()?.webPreview
+  if (!api) return
+  if (tab.value !== 'web' || !webUrl.value) {
+    await api.hide?.()
+    return
+  }
+  const bounds = webBounds()
+  if (!bounds) return
+  await api.show?.({ url: webUrl.value, bounds })
+}
+
+async function applyPreviewRequest(request) {
+  if (request?.kind === 'file' && request.path) {
+    tab.value = 'files'
+    previewVisible.value = true
+    await tree.revealFile(request.path)
+    await syncWebPreview()
+    return
+  }
+  if (request?.kind === 'link' && /^https?:\/\//i.test(request.url || '')) {
+    tab.value = 'web'
+    webUrl.value = request.url
+    webDraft.value = request.url
+    await nextTick()
+    await syncWebPreview()
+  }
+}
+
+watch(() => props.previewRequest, request => { void applyPreviewRequest(request) }, { immediate: true })
+watch(tab, () => { void syncWebPreview() })
+watch(webHost, (element) => {
+  webObserver?.disconnect?.()
+  webObserver = null
+  if (!element || typeof ResizeObserver !== 'function') return
+  webObserver = new ResizeObserver(() => { void syncWebPreview() })
+  webObserver.observe(element)
+  void syncWebPreview()
+})
+
 onMounted(() => {
   drawerMediaQuery = window.matchMedia?.('(max-width: 1179px)') || null
   drawerMediaQuery?.addEventListener?.('change', syncDrawerMode)
   syncDrawerMode()
   panelElement.value?.focus?.()
   window.addEventListener('keydown', handleEscape)
+  window.addEventListener('resize', syncWebPreview)
+  if (typeof ResizeObserver === 'function' && webHost.value) {
+    webObserver = new ResizeObserver(() => { void syncWebPreview() })
+    webObserver.observe(webHost.value)
+  }
   ensureFiles()
 })
 
@@ -239,6 +351,9 @@ onBeforeUnmount(() => {
   window.removeEventListener('blur', finishResize)
   window.removeEventListener('pointermove', handleFilePanelResize)
   window.removeEventListener('keydown', handleEscape)
+  window.removeEventListener('resize', syncWebPreview)
+  webObserver?.disconnect?.()
+  void desktopApi()?.webPreview?.hide?.()
   resizeState = null
   fileResizeState = null
   document.body.classList.remove('drawer-resizing')
@@ -248,4 +363,8 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .project-room-drawer-title { color: var(--text-soft); font-size: var(--text-sm); font-weight: 650; }
+.web-preview { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; height: 100%; min-height: 0; }
+.web-preview-bar { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.web-preview-url { flex: 1; min-width: 0; height: 32px; margin: 0; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: var(--text-sm); }
+.web-preview-host { min-height: 0; border-radius: 8px; background: #fff; }
 </style>

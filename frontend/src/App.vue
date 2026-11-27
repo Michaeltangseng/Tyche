@@ -87,6 +87,7 @@
           @configure-workspace="workspaceSidebar?.openWorkspaceEditor?.()"
           @toggle-files="toggleRoomDrawer('files')"
           @open-files="roomDrawer = 'files'"
+          @preview-reference="openRoomPreview"
         />
 
         <section v-else class="conversation-pane">
@@ -124,6 +125,7 @@
           :api="api.teamRoom"
           :room-id="activeTeamRoomId"
           :width="roomFilesWidth"
+          :preview-request="roomPreview"
           @close="roomDrawer = null"
           @resize="roomFilesWidth = $event"
         />
@@ -435,6 +437,13 @@ const roomCreateRequest = ref(false)
 
 const PROJECT_DRAWER_DEFAULT_WIDTH = 420
 const roomDrawer = ref(null)
+const roomPreview = ref(null)
+
+function openRoomPreview(request) {
+  if (!request?.kind) return
+  roomPreview.value = { ...request, token: Date.now() }
+  roomDrawer.value = 'files'
+}
 const workspaceSidebar = ref(null)
 const roomFilesWidth = ref(PROJECT_DRAWER_DEFAULT_WIDTH)
 

@@ -22,7 +22,7 @@
         <CloseCircleOutline aria-hidden="true" />
       </button>
     </label>
-    <p v-if="error" class="workdir-tree-error" role="alert">{{ error }}</p>
+    <p v-if="error" class="workdir-tree-error" role="alert">{{ translateError(error) }}</p>
     <div
       v-for="row in filteredRows"
       :key="row.path"
@@ -70,6 +70,7 @@
 
 <script setup>
 import { computed, ref } from 'vue'
+import { translateError } from '../../i18n.js'
 import {
   ChevronDownOutline,
   ChevronForwardOutline,
