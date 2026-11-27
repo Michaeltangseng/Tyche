@@ -200,11 +200,17 @@ function finishResize() {
 
 function startFilePanelResize(event) {
   const rect = filesPanel.value?.getBoundingClientRect?.()
-  if (!rect) return
-  fileResizeState = { top: rect.top, height: rect.height, lastY: event.clientY }
+  if (!rect?.height) return
+  fileResizeState = {
+    startY: event.clientY,
+    lastY: event.clientY,
+    startHeight: treeHeight.value,
+    panelHeight: rect.height,
+  }
   document.body.classList.add('file-panel-resizing')
   window.addEventListener('pointermove', handleFilePanelResize)
-  window.addEventListener('pointerup', finishFilePanelResize, { once: true })
+  window.addEventListener('pointerup', finishFilePanelResize)
+  window.addEventListener('pointercancel', finishFilePanelResize)
 }
 
 function handleFilePanelResize(event) {
@@ -214,13 +220,15 @@ function handleFilePanelResize(event) {
   fileResizeFrame = requestAnimationFrame(() => {
     fileResizeFrame = 0
     if (!fileResizeState) return
-    const ratio = (fileResizeState.lastY - fileResizeState.top) / fileResizeState.height
-    treeHeight.value = Math.min(72, Math.max(20, Math.round(ratio * 100)))
+    const delta = ((fileResizeState.lastY - fileResizeState.startY) / fileResizeState.panelHeight) * 100
+    treeHeight.value = Math.min(72, Math.max(20, fileResizeState.startHeight + delta))
   })
 }
 
 function finishFilePanelResize() {
   window.removeEventListener('pointermove', handleFilePanelResize)
+  window.removeEventListener('pointerup', finishFilePanelResize)
+  window.removeEventListener('pointercancel', finishFilePanelResize)
   if (fileResizeFrame) cancelAnimationFrame(fileResizeFrame)
   fileResizeFrame = 0
   fileResizeState = null
@@ -350,6 +358,8 @@ onBeforeUnmount(() => {
   window.removeEventListener('pointercancel', finishResize)
   window.removeEventListener('blur', finishResize)
   window.removeEventListener('pointermove', handleFilePanelResize)
+  window.removeEventListener('pointerup', finishFilePanelResize)
+  window.removeEventListener('pointercancel', finishFilePanelResize)
   window.removeEventListener('keydown', handleEscape)
   window.removeEventListener('resize', syncWebPreview)
   webObserver?.disconnect?.()

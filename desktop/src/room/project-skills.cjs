@@ -136,4 +136,29 @@ function createProjectSkillSync({ stateRoot, platform = process.platform } = {})
   return { sync, clear, manifestPath }
 }
 
-module.exports = { createProjectSkillSync, PROVIDER_ROOTS }
+function linksForWorkspace(workspaces, root) {
+  if (workspaces[root]?.links) return workspaces[root].links
+  let real = root
+  try { real = fs.realpathSync.native(root) } catch { return {} }
+  if (workspaces[real]?.links) return workspaces[real].links
+  for (const [key, value] of Object.entries(workspaces)) {
+    try {
+      if (fs.realpathSync.native(key) === real) return value?.links || {}
+    } catch { /* the recorded workspace is gone */ }
+  }
+  return {}
+}
+
+function skillAllowRoots(manifestPath, workspace) {
+  const root = typeof workspace === 'string' ? path.resolve(workspace) : ''
+  if (!root || typeof manifestPath !== 'string') return []
+  const links = linksForWorkspace(readManifest(manifestPath).workspaces || {}, root)
+  const roots = []
+  for (const record of Object.values(links)) {
+    if (!record || typeof record.target !== 'string' || !record.target) continue
+    try { roots.push(fs.realpathSync.native(record.target)) } catch { /* the skill directory is gone */ }
+  }
+  return roots
+}
+
+module.exports = { createProjectSkillSync, PROVIDER_ROOTS, skillAllowRoots }

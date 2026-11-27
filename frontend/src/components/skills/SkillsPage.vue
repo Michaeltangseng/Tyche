@@ -56,14 +56,14 @@
       </div>
 
       <nav class="skills-tabs" role="tablist">
+        <button type="button" role="tab" :aria-selected="view === 'market'" :class="{ active: view === 'market' }" @click="switchToMarket">
+          {{ t('settingsUi.tabMarket') }}
+        </button>
         <button type="button" role="tab" :aria-selected="view === 'platform'" :class="{ active: view === 'platform' }" @click="view = 'platform'">
           {{ t('settingsUi.tabPlatform') }} <span>{{ platformSkills.length }}</span>
         </button>
         <button type="button" role="tab" :aria-selected="view === 'native'" :class="{ active: view === 'native' }" @click="view = 'native'">
           {{ t('settingsUi.tabNative') }} <span>{{ nativeSkills.length }}</span>
-        </button>
-        <button type="button" role="tab" :aria-selected="view === 'market'" :class="{ active: view === 'market' }" @click="switchToMarket">
-          {{ t('settingsUi.tabMarket') }}
         </button>
       </nav>
 
@@ -260,7 +260,7 @@
           </div>
           <form class="market-hero-form" @submit.prevent="addMarketSource">
             <input v-model.trim="sourceForm.url" type="url" :placeholder="t('settingsUi.marketHeroUrl')" />
-            <button class="primary-button" type="submit" :disabled="marketBusy || !sourceForm.url">+ {{ t('settingsUi.marketHeroAdd') }}</button>
+            <button class="primary-button" type="submit" :disabled="marketBusyId === 'source' || !sourceForm.url">+ {{ t('settingsUi.marketHeroAdd') }}</button>
           </form>
         </div>
         <p v-if="marketError" class="settings-banner" role="alert">{{ marketError }}</p>
@@ -292,8 +292,8 @@
               <p>{{ entry.description || t('settingsUi.noDescription') }}</p>
               <footer>
                 <span class="skill-category" :class="skillCategoryKey(entry)">{{ categoryLabel(skillCategoryKey(entry)) }}</span>
-                <button v-if="entry.installed" class="skills-row-action danger" type="button" :disabled="marketBusy" @click="removeCatalog(entry)">{{ t('settingsUi.marketRemove') }}</button>
-                <button v-else class="skill-promote" type="button" :disabled="marketBusy" @click="installCatalog(entry)">{{ t('settingsUi.marketAdd') }}</button>
+                <button v-if="entry.installed" class="skills-row-action danger" type="button" :disabled="marketBusyId === entry.id" @click="removeCatalog(entry)">{{ t('settingsUi.marketRemove') }}</button>
+                <button v-else class="skill-promote" type="button" :disabled="marketBusyId === entry.id" @click="installCatalog(entry)">{{ t('settingsUi.marketAdd') }}</button>
               </footer>
             </article>
           </div>
@@ -341,10 +341,10 @@
               <span class="skill-category" :class="skillCategoryKey(entry)">{{ categoryLabel(skillCategoryKey(entry)) }}</span>
               <span v-if="entry.repoMode" class="skill-category other">{{ t('settingsUi.repoSkillBadge') }}</span>
               <template v-if="entry.installed">
-                <button v-if="!entry.upToDate" class="skill-promote" type="button" :disabled="marketBusy" @click="updateEntry(entry)">{{ t('settingsUi.marketUpdate') }}</button>
-                <button class="skills-row-action danger" type="button" :disabled="marketBusy" @click="removeEntry(entry)">{{ t('settingsUi.marketRemove') }}</button>
+                <button v-if="!entry.upToDate" class="skill-promote" type="button" :disabled="marketBusyId === entry.token" @click="updateEntry(entry)">{{ t('settingsUi.marketUpdate') }}</button>
+                <button class="skills-row-action danger" type="button" :disabled="marketBusyId === entry.token" @click="removeEntry(entry)">{{ t('settingsUi.marketRemove') }}</button>
               </template>
-              <button v-else class="skill-promote" type="button" :disabled="marketBusy || !entry.validName" @click="installEntry(entry)">{{ t('settingsUi.marketAdd') }}</button>
+              <button v-else class="skill-promote" type="button" :disabled="marketBusyId === entry.token || !entry.validName" @click="installEntry(entry)">{{ t('settingsUi.marketAdd') }}</button>
             </footer>
           </article>
         </div>
@@ -377,7 +377,7 @@ const props = defineProps({
 const PAGE_SIZE = 8
 
 const inventory = ref({ agents: [], agentLabels: {}, skills: [], defaults: {}, counts: {}, storeError: null })
-const view = ref('platform')
+const view = ref('market')
 const query = ref('')
 const loading = ref(false)
 const busy = ref(false)
@@ -402,7 +402,7 @@ const marketSourceId = ref('')
 const marketEntries = ref([])
 const marketCategory = ref('all')
 const marketLoading = ref(false)
-const marketBusy = ref(false)
+const marketBusyId = ref('')
 const marketError = ref('')
 const sourceForm = reactive({ url: '' })
 
@@ -563,8 +563,8 @@ async function loadCatalog() {
 }
 
 async function installCatalog(entry) {
-  if (marketBusy.value) return
-  marketBusy.value = true
+  if (marketBusyId.value) return
+  marketBusyId.value = entry.id
   marketError.value = ''
   try {
     await props.api.marketInstallCatalog({ id: entry.id })
@@ -572,7 +572,7 @@ async function installCatalog(entry) {
   } catch (caught) {
     marketError.value = errorText(caught)
   } finally {
-    marketBusy.value = false
+    marketBusyId.value = ''
   }
 }
 
@@ -629,8 +629,8 @@ async function loadMarketEntries(sourceId) {
 }
 
 async function addMarketSource() {
-  if (marketBusy.value || !sourceForm.url) return
-  marketBusy.value = true
+  if (marketBusyId.value || !sourceForm.url) return
+  marketBusyId.value = 'source'
   marketError.value = ''
   try {
     const source = await props.api.marketAddSource({ url: sourceForm.url })
@@ -640,13 +640,13 @@ async function addMarketSource() {
   } catch (caught) {
     marketError.value = errorText(caught)
   } finally {
-    marketBusy.value = false
+    marketBusyId.value = ''
   }
 }
 
 async function removeMarketSource() {
-  if (!marketSourceId.value || marketBusy.value) return
-  marketBusy.value = true
+  if (!marketSourceId.value || marketBusyId.value) return
+  marketBusyId.value = 'source'
   marketError.value = ''
   try {
     await props.api.marketRemoveSource({ sourceId: marketSourceId.value })
@@ -656,13 +656,13 @@ async function removeMarketSource() {
   } catch (caught) {
     marketError.value = errorText(caught)
   } finally {
-    marketBusy.value = false
+    marketBusyId.value = ''
   }
 }
 
 async function installEntry(entry) {
-  if (marketBusy.value || !entry.validName) return
-  marketBusy.value = true
+  if (marketBusyId.value || !entry.validName) return
+  marketBusyId.value = entry.token
   marketError.value = ''
   try {
     await props.api.marketInstall({ token: entry.token, repo: entry.repoMode === true })
@@ -670,13 +670,13 @@ async function installEntry(entry) {
   } catch (caught) {
     marketError.value = errorText(caught)
   } finally {
-    marketBusy.value = false
+    marketBusyId.value = ''
   }
 }
 
 async function updateEntry(entry) {
-  if (marketBusy.value || !entry.installedId) return
-  marketBusy.value = true
+  if (marketBusyId.value || !entry.installedId) return
+  marketBusyId.value = entry.token
   marketError.value = ''
   try {
     const preview = await props.api.marketPreviewUpdate({ skillId: entry.installedId })
@@ -685,7 +685,7 @@ async function updateEntry(entry) {
   } catch (caught) {
     marketError.value = errorText(caught)
   } finally {
-    marketBusy.value = false
+    marketBusyId.value = ''
   }
 }
 
@@ -788,6 +788,7 @@ let unsubscribe = null
 onMounted(() => {
   load()
   loadMarketSourceList()
+  if (view.value === 'market') switchToMarket()
   if (typeof props.api?.onChanged === 'function') {
     unsubscribe = props.api.onChanged(() => { load() })
   }

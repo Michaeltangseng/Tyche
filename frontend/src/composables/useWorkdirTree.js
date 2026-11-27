@@ -168,7 +168,8 @@ export function useWorkdirTree({
       for (const entry of directoryEntries) {
         const full = joinPath(path, entry.name)
         rows.push({ ...entry, path: full, depth })
-        if (entry.kind === 'directory' && expanded.value.has(full)) walk(full, depth + 1)
+        const folder = entry.kind === 'directory' || entry.linkKind === 'directory'
+        if (folder && expanded.value.has(full)) walk(full, depth + 1)
       }
     }
     walk('', 0)

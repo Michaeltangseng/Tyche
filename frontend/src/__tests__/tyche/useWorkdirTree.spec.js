@@ -61,6 +61,44 @@ describe('useWorkdirTree', () => {
     scope.stop()
   })
 
+  it('shows files inside an expanded Skill symlink', async () => {
+    const { tree, api, scope } = fixture()
+    api.list.mockImplementation(async ({ relPath }) => {
+      if (relPath === '') {
+        return {
+          entries: [{ name: '.claude', kind: 'directory', size: 0, mtime: '' }],
+          cursor: null,
+          hasMore: false,
+        }
+      }
+      if (relPath === '.claude') {
+        return {
+          entries: [{ name: 'skills', kind: 'directory', size: 0, mtime: '' }],
+          cursor: null,
+          hasMore: false,
+        }
+      }
+      if (relPath === '.claude/skills') {
+        return {
+          entries: [{ name: 'deck', kind: 'link', linkKind: 'directory', linkTarget: '../library/deck', size: 0, mtime: '' }],
+          cursor: null,
+          hasMore: false,
+        }
+      }
+      return {
+        entries: [{ name: 'SKILL.md', kind: 'file', size: 8, mtime: '' }],
+        cursor: null,
+        hasMore: false,
+      }
+    })
+    await tree.loadDirectory('')
+    await tree.toggle('.claude')
+    await tree.toggle('.claude/skills')
+    await tree.toggle('.claude/skills/deck')
+    expect(tree.visibleRows.value.map(row => row.path)).toContain('.claude/skills/deck/SKILL.md')
+    scope.stop()
+  })
+
   it('reads a file and appends the next preview page', async () => {
     const { tree, api, scope } = fixture()
     await tree.readFile('docs/a.md')

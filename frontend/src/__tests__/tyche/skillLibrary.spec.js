@@ -100,6 +100,7 @@ describe('skill library presentation', () => {
     const api = mockApi()
     const wrapper = mount(SkillsPage, { props: { api } })
     await flushPromises()
+    await openPlatform(wrapper)
 
     expect(wrapper.text()).toContain('pptx')
     expect(wrapper.text()).toContain('Shared library')
@@ -127,6 +128,7 @@ describe('skill library presentation', () => {
     api.list.mockResolvedValue({ ...listPayload(), skills: [{ ...native }] })
     const wrapper = mount(SkillsPage, { props: { api } })
     await flushPromises()
+    await openPlatform(wrapper)
     expect(wrapper.text()).toContain('No platform Skills yet')
 
     const nativeTab = wrapper.findAll('.skills-tabs button').find(button => button.text().includes('Agent native Skills'))
@@ -190,6 +192,12 @@ describe('skill library presentation', () => {
       }],
     })
     return { api, token }
+  }
+
+  async function openPlatform(wrapper) {
+    const tab = wrapper.findAll('.skills-tabs button').find(button => button.text().includes('Platform'))
+    await tab.trigger('click')
+    await flushPromises()
   }
 
   async function openMarket(wrapper) {

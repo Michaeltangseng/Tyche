@@ -77,15 +77,30 @@ function fdRealPath(fd, { platform = process.platform, execFileFn = execFileAsyn
   throw workdirError()
 }
 
-function verifiedRealPath(realRoot, realPath, volumeInfo) {
-  if (!withinRoot(realRoot, realPath, volumeInfo.caseInsensitive === true)) {
-    throw workdirError()
+function withinAllowed(realPath, allowedRoots, caseInsensitive) {
+  return (Array.isArray(allowedRoots) ? allowedRoots : []).some(root => (
+    typeof root === 'string' && root && withinRoot(root, realPath, caseInsensitive)
+  ))
+}
+
+function verifiedRealPath(realRoot, realPath, volumeInfo, allowedRoots = []) {
+  const caseInsensitive = volumeInfo.caseInsensitive === true
+  if (!withinRoot(realRoot, realPath, caseInsensitive)) {
+    if (!withinAllowed(realPath, allowedRoots, caseInsensitive)) throw workdirError()
+    return []
   }
-  const relativeSegments = relativeWithinRoot(
-    realRoot, realPath, volumeInfo.caseInsensitive === true,
-  )
+  const relativeSegments = relativeWithinRoot(realRoot, realPath, caseInsensitive)
   if (isInsideGitBoundary(relativeSegments, volumeInfo)) throw workdirError()
   return relativeSegments
+}
+
+function openFollowed(target, allowedRoots, caseInsensitive) {
+  let real
+  try { real = fs.realpathSync.native(target) } catch { throw workdirError() }
+  if (!withinAllowed(real, allowedRoots, caseInsensitive)) throw workdirError()
+  try {
+    return fs.openSync(target, fs.constants.O_RDONLY)
+  } catch { throw workdirError() }
 }
 
 async function resolveForRead(
@@ -95,6 +110,7 @@ async function resolveForRead(
     hooks = {},
     fdRealPathFn = fdRealPath,
     platform = process.platform,
+    allowedRoots = [],
   } = {},
 ) {
   const { relative, segments } = normalizeRelativePath(relPath, rootInfo)
@@ -104,16 +120,18 @@ async function resolveForRead(
   if (platform === 'win32') {
     try {
       preResolved = fs.realpathSync.native(target)
-      verifiedRealPath(rootInfo.realRoot, preResolved, rootInfo)
+      verifiedRealPath(rootInfo.realRoot, preResolved, rootInfo, allowedRoots)
     } catch {
       throw workdirError()
     }
   }
+  const roots = Array.isArray(allowedRoots) ? allowedRoots : []
   let fd
   try {
     fd = fs.openSync(target, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0))
-  } catch {
-    throw workdirError()
+  } catch (error) {
+    if (error?.code !== 'ELOOP') throw workdirError()
+    fd = openFollowed(target, roots, rootInfo.caseInsensitive === true)
   }
   try {
     await hooks.afterOpen?.({ fd, target })
@@ -127,7 +145,7 @@ async function resolveForRead(
       realPath = await fdRealPathFn(fd, { platform })
     }
     await hooks.afterRealPath?.({ fd, target, realPath })
-    verifiedRealPath(rootInfo.realRoot, realPath, rootInfo)
+    verifiedRealPath(rootInfo.realRoot, realPath, rootInfo, roots)
     return { fd, realPath, relative }
   } catch (error) {
     fs.closeSync(fd)
@@ -150,10 +168,13 @@ function listEntry(directory, name, volumeInfo) {
   }
   if (stat.isSymbolicLink()) {
     let linkTarget = ''
+    let followed = null
     try { linkTarget = fs.readlinkSync(full) } catch { /* broken link */ }
+    try { followed = fs.statSync(full) } catch { /* broken link */ }
     return {
       name,
       kind: 'link',
+      linkKind: followed?.isDirectory() ? 'directory' : followed?.isFile() ? 'file' : '',
       size: stat.size,
       mtime: stat.mtime.toISOString(),
       linkTarget,
@@ -176,6 +197,7 @@ async function listDirectory(
     fdRealPathFn = fdRealPath,
     platform = process.platform,
     limit = MAX_LIST_ENTRIES,
+    allowedRoots = [],
   } = {},
 ) {
   const { relative, segments } = normalizeRelativePath(relPath, rootInfo)
@@ -185,22 +207,24 @@ async function listDirectory(
   if (platform === 'win32') {
     try {
       preResolved = fs.realpathSync.native(target)
-      verifiedRealPath(rootInfo.realRoot, preResolved, rootInfo)
+      verifiedRealPath(rootInfo.realRoot, preResolved, rootInfo, allowedRoots)
     } catch {
       throw workdirError()
     }
   }
+  const roots = Array.isArray(allowedRoots) ? allowedRoots : []
   let fd
   try {
     fd = fs.openSync(target, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0))
-  } catch {
-    throw workdirError()
+  } catch (error) {
+    if (error?.code !== 'ELOOP') throw workdirError()
+    fd = openFollowed(target, roots, rootInfo.caseInsensitive === true)
   }
   try {
     const realPath = platform === 'win32'
       ? preResolved
       : await fdRealPathFn(fd, { platform })
-    verifiedRealPath(rootInfo.realRoot, realPath, rootInfo)
+    verifiedRealPath(rootInfo.realRoot, realPath, rootInfo, roots)
     await hooks.afterOpen?.({ fd, target, realPath })
     const names = fs.readdirSync(realPath)
     const entries = []
