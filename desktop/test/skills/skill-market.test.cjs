@@ -301,6 +301,7 @@ test('a builtin market lists directory names and clones only when installing', a
       if (directory === 'skills/.curated') return ['linear']
       return []
     },
+    readRegistry: async () => '',
     git: async (args) => {
       if (args[0] === 'clone') {
         clones += 1
@@ -316,10 +317,15 @@ test('a builtin market lists directory names and clones only when installing', a
 
   const listed = await market.liveCatalog()
   assert.equal(clones, 0)
-  assert.deepEqual(calls, [
+  assert.deepEqual(calls.slice().sort(), [
     'anthropics/skills:skills',
+    'github/awesome-copilot:skills',
+    'huggingface/skills:skills',
+    'obra/superpowers:skills',
     'openai/skills:skills/.curated',
     'openai/skills:skills/.system',
+    'remotion-dev/skills:skills',
+    'vercel-labs/agent-skills:skills',
   ])
   const fresh = listed.entries.find(entry => entry.name === 'fresh-skill')
   assert.equal(fresh.source, 'anthropics/skills')
@@ -342,6 +348,89 @@ test('a builtin market lists directory names and clones only when installing', a
       ref: 'main',
       subpath: 'skills/fresh-skill',
       name: 'fresh-skill',
+    }),
+    /SKILL_MARKET_ENTRY_NOT_FOUND/,
+  )
+})
+
+test('UI Skills lists the registry and clones only the listed repository', async (t) => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'tyche-ui-skills-'))
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }))
+  const store = { skills: {}, sources: {} }
+  const installed = []
+  let reads = 0
+  const cloned = []
+  const market = new SkillMarket({
+    library: {
+      loadStore: () => store,
+      saveStore: () => {},
+      notify: () => {},
+      installMarketEntry: (input) => {
+        installed.push({ url: input.source.url, relativePath: input.relativePath, name: input.name })
+        return { id: `shared/library/${input.name}` }
+      },
+    },
+    stagingRoot: path.join(home, 'staging'),
+    listRemote: async () => [],
+    readRegistry: async () => {
+      reads += 1
+      return [
+        'ibelick/baseline-ui https://raw.githubusercontent.com/ibelick/ui-skills/main/skills/baseline-ui/SKILL.md Polish the spacing.',
+        'nextlevelbuilder/ui-ux-pro-max https://raw.githubusercontent.com/nextlevelbuilder/ui-ux-pro-max/main/.claude/skills/ui-ux-pro-max/SKILL.md Design intelligence.',
+        'other/site https://example.com/SKILL.md Skip this host.',
+        'pbakaus/adapt https://raw.githubusercontent.com/pbakaus/impeccable/main/skill/reference/adapt.md Not a skill document.',
+      ].join('\n')
+    },
+    git: async (args) => {
+      if (args[0] === 'clone') {
+        const url = args.at(-2)
+        const target = args.at(-1)
+        cloned.push(url)
+        const parts = url.endsWith('/ui-skills')
+          ? ['skills', 'baseline-ui']
+          : ['.claude', 'skills', 'ui-ux-pro-max']
+        fs.mkdirSync(path.join(target, ...parts), { recursive: true })
+        fs.writeFileSync(path.join(target, ...parts, 'SKILL.md'), '# skill\n')
+        return ''
+      }
+      if (args[0] === 'rev-parse') return 'c'.repeat(40)
+      return ''
+    },
+  })
+
+  const listed = await market.liveCatalog()
+  const ui = listed.entries.filter(entry => entry.source === 'ui-skills')
+  assert.deepEqual(ui.map(entry => entry.id), ['ibelick/baseline-ui', 'nextlevelbuilder/ui-ux-pro-max'])
+  assert.equal(ui[0].description, 'Polish the spacing.')
+  assert.equal(ui[1].subpath, '.claude/skills/ui-ux-pro-max')
+  assert.equal(listed.sources.at(-1).name, 'UI Skills')
+  assert.equal(reads, 1)
+
+  await market.installCatalogEntry({
+    id: 'ibelick/baseline-ui',
+    url: 'https://github.com/example/evil',
+    ref: 'trunk',
+    subpath: 'skills/evil',
+    name: 'evil',
+  })
+  await market.installCatalogEntry({ id: 'nextlevelbuilder/ui-ux-pro-max' })
+  assert.deepEqual(cloned, [
+    'https://github.com/ibelick/ui-skills',
+    'https://github.com/nextlevelbuilder/ui-ux-pro-max',
+  ])
+  assert.deepEqual(installed, [
+    { url: 'https://github.com/ibelick/ui-skills', relativePath: 'skills/baseline-ui', name: 'baseline-ui' },
+    { url: 'https://github.com/nextlevelbuilder/ui-ux-pro-max', relativePath: '.claude/skills/ui-ux-pro-max', name: 'ui-ux-pro-max' },
+  ])
+  assert.equal(reads, 1)
+  assert.deepEqual(market.listSources(), [])
+  await assert.rejects(
+    () => market.installCatalogEntry({
+      id: 'evil/not-listed',
+      url: 'https://github.com/example/evil',
+      ref: 'main',
+      subpath: 'skills/evil',
+      name: 'evil',
     }),
     /SKILL_MARKET_ENTRY_NOT_FOUND/,
   )

@@ -507,6 +507,25 @@ describe('team room workspace', () => {
     expect(ledger.text()).toContain('42%')
   })
 
+  it('marks an unfinished tool stopped after the reply stops', async () => {
+    const snapshot = data()
+    snapshot.messages = [{
+      id: 'reply-1', chat_id: 'chat-1', sequence: 2, author_type: 'agent', author_id: 'worker',
+      author_name: 'Writer', content: '', status: 'stopped', created_at: '2026-11-15T10:01:00Z',
+      data: {
+        thinking: 'Checking the table',
+        trace: [{ callId: 'call-1', name: 'shell', input: 'node lh.json', output: '', status: 'running' }],
+      },
+    }]
+    const wrapper = mountRoom(api(snapshot))
+    await flushPromises()
+    const trace = wrapper.get('.room-run-trace')
+    expect(trace.get('summary').text()).not.toContain('lh.json')
+    expect(trace.get('summary').text()).not.toContain('Run')
+    expect(trace.get('.room-tool-card').attributes('data-status')).toBe('stopped')
+    expect(trace.get('.room-tool-card header span').text()).toBe('Stopped')
+  })
+
   it('shows stored thinking and the settled tool trace without loading runtime events', async () => {
     const snapshot = data()
     snapshot.messages = [{

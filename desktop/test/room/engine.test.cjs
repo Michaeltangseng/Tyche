@@ -103,6 +103,18 @@ test('startQueuedReplies starts queued replies and clientId dedupes the user mes
   roomDb.close()
 })
 
+test('stopReply aborts a reply that is still launching', async t => {
+  const { roomDb, chatId, timeline, runtime, engine } = setup(t)
+  const { replies } = engine.submitUserMessage({ chatId, content: 'hi' })
+  const pending = engine.startReply(replies[0].id)
+  const stopping = engine.stopReply({ replyId: replies[0].id })
+  await stopping
+  await pending.launched
+  assert.equal(runtime.starts[0].signal.aborted, true)
+  assert.equal(timeline.get(replies[0].id).status, 'stopped')
+  roomDb.close()
+})
+
 test('stopReply aborts a working reply and finishes it as stopped', async t => {
   const { roomDb, chatId, timeline, runtime, engine } = setup(t)
   const { replies } = engine.submitUserMessage({ chatId, content: 'hi' })

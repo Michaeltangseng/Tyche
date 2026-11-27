@@ -32,6 +32,7 @@ function setup(t) {
     home,
     catalog,
     listRemote: async () => { throw new Error('offline') },
+    readRegistry: async () => { throw new Error('offline') },
   })
   const handlers = new Map()
   const opened = []

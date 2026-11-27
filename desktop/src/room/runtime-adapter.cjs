@@ -18,6 +18,7 @@
  */
 const crypto = require('node:crypto')
 const { equippedSkillLines } = require('./briefing.cjs')
+const { stopRuntimeProcess } = require('./runtime-processes.cjs')
 const { createMcpHttpServer } = require('./tools/mcp-server.cjs')
 
 const LOOPBACK_NO_PROXY = '127.0.0.1,localhost,::1'
@@ -266,7 +267,19 @@ function createOarRuntimeAdapter({
    * turn's end. Failures resolve completion as failed rather than reject, so a
    * caller that only awaits launch never sees an unhandled completion.
    */
-  function startTurn({ session, prompt, signal, onEvent }) {
+  function haltSession(session, runId) {
+    // A cooperative interrupt leaves the CLI free to start another tool call.
+    // Stopping a run ends that process and every child still in its group.
+    const dispose = typeof session?.dispose === 'function'
+      ? session.dispose()
+      : (typeof session?.abort === 'function' ? session.abort() : Promise.resolve())
+    const kill = runtimeStateDir && runId
+      ? stopRuntimeProcess({ directory: runtimeStateDir, runId }).catch(() => {})
+      : Promise.resolve()
+    return Promise.allSettled([Promise.resolve(dispose), kill])
+  }
+
+  function startTurn({ session, prompt, signal, runId, onEvent }) {
     let resolveLaunch
     let rejectLaunch
     const launch = new Promise((resolve, reject) => {
@@ -278,7 +291,17 @@ function createOarRuntimeAdapter({
     const thinkingParts = []
     const activity = []
     const byCallId = new Map()
+    let stopped = false
+    let resolveHalted
+    const halted = new Promise(resolve => { resolveHalted = resolve })
+    const halt = () => {
+      if (stopped) return
+      stopped = true
+      debug('abort-signal', { sessionId: session.id, signalAborted: signal?.aborted === true, timedOut })
+      Promise.resolve(haltSession(session, runId)).then(() => resolveHalted({ kind: 'aborted' }))
+    }
     const unsubscribe = session.events(event => {
+      if (stopped) return
       const root = !Array.isArray(event.agentPath) || event.agentPath.length === 0
       if (event.kind === 'text_delta' && root) textParts.push(event.text ?? '')
       else if (event.kind === 'reasoning' && root) thinkingParts.push(textOfReasoning(event.content))
@@ -303,21 +326,32 @@ function createOarRuntimeAdapter({
       try { onEvent?.(event) } catch { /* event consumers are best-effort */ }
     })
     let timedOut = false
-    const abort = () => {
-      debug('abort-signal', { sessionId: session.id, signalAborted: signal?.aborted === true, timedOut })
-      Promise.resolve(session.abort()).catch(() => {})
-    }
-    if (signal?.aborted) abort()
-    else signal?.addEventListener('abort', abort, { once: true })
+    if (signal?.aborted) halt()
+    else signal?.addEventListener('abort', halt, { once: true })
     const timer = turnTimeoutMs > 0
-      ? setTimeout(() => { timedOut = true; abort() }, turnTimeoutMs)
+      ? setTimeout(() => { timedOut = true; halt() }, turnTimeoutMs)
       : null
 
     const completion = (async () => {
       try {
+        if (stopped) {
+          resolveLaunch({ nativeSessionRef: session.id })
+          return { status: 'stopped', text: '', thinking: '', activity }
+        }
         const { awaitTurnEnd } = await oarModule()
         const inputId = crypto.randomUUID()
-        const accepted = await session.prompt(prompt, { inputId })
+        const prompting = Promise.resolve(session.prompt(prompt, { inputId })).catch(error => {
+          if (stopped) return { kind: 'aborted' }
+          throw error
+        })
+        const accepted = await Promise.race([
+          prompting,
+          halted.then(() => ({ kind: 'aborted' })),
+        ])
+        if (stopped || accepted.kind === 'aborted') {
+          resolveLaunch({ nativeSessionRef: session.id })
+          return { status: 'stopped', text: textParts.join(''), thinking: thinkingParts.join(''), activity }
+        }
         debug('prompt-result', { sessionId: session.id, kind: accepted.kind, seq: accepted.seq, inputId })
         if (accepted.kind === 'rejected') {
           const error = adapterError('ROOM_RUNTIME_PROMPT_REJECTED', `${accepted.code}: ${accepted.reason}`)
@@ -326,7 +360,11 @@ function createOarRuntimeAdapter({
           return { status: 'failed', text: textParts.join('') || accepted.reason || accepted.code, thinking: thinkingParts.join(''), activity }
         }
         resolveLaunch({ nativeSessionRef: session.id })
-        const turn = await awaitTurnEnd(session, accepted.seq, inputId)
+        if (stopped) return { status: 'stopped', text: textParts.join(''), thinking: thinkingParts.join(''), activity }
+        const turn = await Promise.race([
+          awaitTurnEnd(session, accepted.seq, inputId),
+          halted,
+        ])
         debug('turn-ended', { sessionId: session.id, outcome: turn, text: textParts.join('').slice(0, 200) })
         let text = textParts.join('')
         if (timedOut && !text) text = 'the runtime turn timed out'
@@ -343,7 +381,7 @@ function createOarRuntimeAdapter({
         }
       } finally {
         if (timer) clearTimeout(timer)
-        signal?.removeEventListener('abort', abort)
+        signal?.removeEventListener('abort', halt)
         unsubscribe()
       }
     })()
@@ -509,7 +547,12 @@ function createOarRuntimeAdapter({
           runId,
         })
         tracked = trackSignal(runId, signal)
-        const turn = startTurn({ session, prompt, signal: tracked.signal, onEvent })
+        if (signal?.aborted || tracked.signal.aborted) {
+          await haltSession(session, runId)
+          resolveLaunch({ nativeSessionRef: session.id })
+          return { status: 'stopped', text: '' }
+        }
+        const turn = startTurn({ session, prompt, signal: tracked.signal, runId, onEvent })
         turn.launch.then(resolveLaunch, rejectLaunch)
         return await turn.completion
       } catch (error) {
@@ -538,6 +581,7 @@ function createOarRuntimeAdapter({
     let mcpServer = null
     let tracked = null
     try {
+      tracked = trackSignal(run.id, null)
       const chat = repository.getChat(task.chatId)
       if (!chat) throw adapterError('ROOM_CHAT_NOT_FOUND', `chat ${task.chatId} not found`)
       const room = repository.getRoom(chat.roomId)
@@ -589,7 +633,10 @@ function createOarRuntimeAdapter({
         appendSystemPrompt: rolePrompt(run.roleId),
         runId: run.id,
       })
-      tracked = trackSignal(run.id, null)
+      if (tracked.signal.aborted) {
+        await haltSession(session, run.id)
+        throw adapterError('ROOM_RUNTIME_STOPPED', 'run stopped before the prompt was accepted')
+      }
       const taskEvent = typeof onTaskEvent === 'function'
         ? event => onTaskEvent({
             runId: run.id,
@@ -600,7 +647,13 @@ function createOarRuntimeAdapter({
             event,
           })
         : null
-      const turn = startTurn({ session, prompt: taskPrompt(task, laneKind, role), signal: tracked.signal, onEvent: taskEvent })
+      const turn = startTurn({
+        session,
+        prompt: taskPrompt(task, laneKind, role),
+        signal: tracked.signal,
+        runId: run.id,
+        onEvent: taskEvent,
+      })
       turn.launch.then(({ nativeSessionRef }) => {
         if (nativeSessionRef) {
           try {

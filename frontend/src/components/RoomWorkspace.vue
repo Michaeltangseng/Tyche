@@ -245,6 +245,7 @@
                     :live="liveFor(entry.message)"
                     :steps="entry.message.data?.trace || null"
                     :thinking="replyThinking(entry.message)"
+                    :run-status="entry.message.status"
                   />
                   <div v-if="entry.message.status === 'waiting_for_input'" class="room-actions">
                     <span class="room-muted">{{ t('room.waitingForInput') }}</span>

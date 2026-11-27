@@ -50,7 +50,11 @@ const props = defineProps({
   live: { type: Object, default: null },
   steps: { type: Array, default: null },
   thinking: { type: String, default: '' },
+  runStatus: { type: String, default: '' },
 })
+
+const OPEN_TOOL = new Set(['running', 'pending', 'starting', 'in_progress', 'working'])
+const SETTLED_RUN = new Set(['done', 'stopped', 'interrupted', 'failed', 'cancelled', 'ready'])
 
 const events = ref([])
 const loading = ref(false)
@@ -58,9 +62,16 @@ const loadError = ref(false)
 const expandedOutputs = reactive({})
 let loaded = false
 
+const runSettled = computed(() => SETTLED_RUN.has(props.runStatus))
+
+function settleTool(tool) {
+  if (!runSettled.value || !OPEN_TOOL.has(tool?.status || 'running')) return tool
+  return { ...tool, status: props.runStatus === 'failed' ? 'failed' : 'stopped' }
+}
+
 const tools = computed(() => {
-  if (props.live?.tools?.length) return props.live.tools
-  if (props.steps?.length) return props.steps
+  if (props.live?.tools?.length) return props.live.tools.map(settleTool)
+  if (props.steps?.length) return props.steps.map(settleTool)
   const byCallId = new Map()
   for (const event of events.value) {
     const payload = event.payload || {}
@@ -76,7 +87,7 @@ const tools = computed(() => {
       ...(payload.exitCode !== undefined ? { exitCode: payload.exitCode } : {}),
     })
   }
-  return [...byCallId.values()]
+  return [...byCallId.values()].map(settleTool)
 })
 
 const toolCount = computed(() => tools.value.length)
@@ -88,7 +99,7 @@ const currentActivity = computed(() => {
   return toolActivity(running || list[list.length - 1])
 })
 
-const activityLabel = computed(() => activityText(currentActivity.value))
+const activityLabel = computed(() => (runSettled.value ? '' : activityText(currentActivity.value)))
 
 function activityText(activity) {
   if (!activity) return ''
