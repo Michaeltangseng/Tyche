@@ -57,6 +57,13 @@ npm --prefix desktop test
 - [Contributing](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
 
+## References
+
+The room model and the earlier product were developed with reference to these open source projects:
+
+- [Meldwork](https://github.com/Ryder-Sun/Meldwork)
+- [eta](https://github.com/0xfe-project/eta)
+
 ## License
 
-Tyche is open source under the [Apache License 2.0](LICENSE). Commercial use, private use, modification, and redistribution are permitted under the license terms. Apache-2.0 does not grant trademark rights; see [COMMERCIAL_USE.md](COMMERCIAL_USE.md).
+Tyche is open source under the [Apache License 2.0](LICENSE). The public repository is [github.com/Michaeltangseng/Tyche](https://github.com/Michaeltangseng/Tyche). Commercial use, private use, modification, and redistribution are permitted under the license terms. Apache-2.0 does not grant trademark rights; see [COMMERCIAL_USE.md](COMMERCIAL_USE.md).

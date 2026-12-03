@@ -57,6 +57,13 @@ npm --prefix desktop test
 - [参与贡献](CONTRIBUTING.md)
 - [安全策略](SECURITY.md)
 
+## 参考
+
+房间模型和此前的产品实现参考了这些开源项目：
+
+- [Meldwork](https://github.com/Ryder-Sun/Meldwork)
+- [eta](https://github.com/0xfe-project/eta)
+
 ## 许可证
 
-Tyche 以 [Apache License 2.0](LICENSE) 开源。依照许可证条款，允许商业使用、私人使用、修改和再分发。Apache-2.0 不授予商标权，见 [COMMERCIAL_USE.md](COMMERCIAL_USE.md)。
+Tyche 以 [Apache License 2.0](LICENSE) 开源。公开仓库是 [github.com/Michaeltangseng/Tyche](https://github.com/Michaeltangseng/Tyche)。依照许可证条款，允许商业使用、私人使用、修改和再分发。Apache-2.0 不授予商标权，见 [COMMERCIAL_USE.md](COMMERCIAL_USE.md)。

@@ -33,7 +33,7 @@
   var meta = Array.from(doc.querySelectorAll('meta[name="description"], meta[name="keywords"], meta[property="og:title"], meta[property="og:description"], meta[name="twitter:title"], meta[name="twitter:description"]'))
     .map(function (el) { return { el: el, en: el.content }; });
   var englishTitle = doc.title;
-  var readmeLink = doc.querySelector('a[href="https://github.com/Ryder-Sun/Tyche#readme"]');
+  var readmeLink = doc.querySelector('a[href="https://github.com/Michaeltangseng/Tyche#readme"]');
   var chineseTitle = "Tyche — 提出目标，让 Agent 们协作完成。";
   var chineseDescription = "Tyche 是本地优先的多 Agent 协作工作空间。让你已有的 Agent 共享上下文、讨论方案、执行授权工作并检查成果，减少人工协调；需要补充信息或关键决策时再由你介入。";
   var schemaEl = doc.querySelector('script[type="application/ld+json"]');
@@ -88,8 +88,8 @@
     toggle.setAttribute("aria-label", locale === "zh" ? "Switch to English" : "切换为中文");
     toggle.setAttribute("lang", locale === "zh" ? "en" : "zh-CN");
     readmeLink.href = locale === "zh"
-      ? "https://github.com/Ryder-Sun/Tyche/blob/main/README.zh-CN.md"
-      : "https://github.com/Ryder-Sun/Tyche#readme";
+      ? "https://github.com/Michaeltangseng/Tyche/blob/main/README.zh-CN.md"
+      : "https://github.com/Michaeltangseng/Tyche#readme";
     window.tycheI18n.locale = locale;
     if (remember !== false) {
       try { localStorage.setItem(storageKey, locale); } catch (error) { /* Storage is optional. */ }

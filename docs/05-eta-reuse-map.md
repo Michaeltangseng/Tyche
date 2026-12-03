@@ -1,6 +1,6 @@
 # 05 eta reuse map
 
-> The eta source lives in the sibling directory `eta/eta/` of this repository. This map is fixed to the local snapshot commit `03197d88`. Paths in the tables below are relative to the eta source root (for example `apps/eta/src/...` and `packages/eta-core/...`), not paths inside the Tyche repository. `apps/eta/src/tasks/session-key.ts` exists in that snapshot. If another eta version is used, the paths must be checked again.
+> The upstream project is [eta](https://github.com/0xfe-project/eta) (MIT). A local snapshot used for this map lives in the sibling directory `eta/eta/`, fixed at commit `03197d88`. Paths in the tables below are relative to the eta source root (for example `apps/eta/src/...` and `packages/eta-core/...`), not paths inside the Tyche repository. `apps/eta/src/tasks/session-key.ts` exists in that snapshot. If another eta version is used, the paths must be checked again.
 
 This document answers two questions:
 

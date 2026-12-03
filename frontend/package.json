@@ -5,6 +5,11 @@
   "description": "Tyche local-first multi-Agent collaboration workspace",
   "author": "Ryder-MHumble",
   "license": "Apache-2.0",
+  "homepage": "https://github.com/Michaeltangseng/Tyche",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Michaeltangseng/Tyche.git"
+  },
   "engines": {
     "node": ">=22.12.0"
   },

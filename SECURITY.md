@@ -4,7 +4,7 @@ Tyche is a local-first desktop application that invokes local Agent CLIs, stores
 
 ## Reporting
 
-Please report security issues privately through GitHub Security Advisories for this repository, or contact the repository owner through GitHub if advisories are unavailable.
+Please report security issues privately through GitHub Security Advisories on [Michaeltangseng/Tyche](https://github.com/Michaeltangseng/Tyche), or contact the repository owner through GitHub if advisories are unavailable.
 
 Do not open a public issue with exploit details, secrets, local file paths, or private workspace data.
 
