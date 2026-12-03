@@ -119,6 +119,7 @@
           :section="systemSettingsSection"
           :set-theme-preference="setThemePreference"
           :theme-preference="themePreference"
+          :product-mark="productMark"
           :skill-api="skillApi"
           :installed-agent-kinds="installedAgentKinds"
           :open-agent-detail="openAgentDetail"
@@ -167,6 +168,7 @@ const {
   refreshing,
   requestInstall,
   selectSystemSettingsSection,
+  productMark,
   setThemePreference,
   systemSettingsSection,
   t,

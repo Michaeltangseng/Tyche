@@ -108,6 +108,7 @@ export function createWorkspaceControllers({
     openAgentDetail: agentManagement.openAgentDetail,
     openDirect: conversationActions.openDirect,
     plannedKnowledgeBaseEntries: knowledgeBase.plannedKnowledgeBaseEntries,
+    productMark: app.productMark,
     readyCount: agentCatalog.readyCount,
     readyKnowledgeBaseCount: knowledgeBase.readyKnowledgeBaseCount,
     refreshAgents: agentRefresh.refreshAgents,

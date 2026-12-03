@@ -175,7 +175,7 @@
 
     <template v-else-if="section === 'about'">
       <div class="settings-about">
-        <img :src="mark" alt="" />
+        <img :src="aboutMark" alt="" />
         <h1>Tyche</h1>
         <p>{{ t('settingsUi.product') }}</p>
         <p>{{ t('settingsUi.versionBuild') }} <span class="settings-badge">{{ t('settingsUi.latestBadge') }}</span></p>
@@ -217,6 +217,7 @@ const props = defineProps({
   section: { type: String, required: true },
   setThemePreference: { type: Function, required: true },
   themePreference: { type: [String, Object], required: true },
+  productMark: { type: String, default: '' },
   skillApi: { type: Object, default: null },
   installedAgentKinds: { type: Array, default: () => [] },
   openAgentDetail: { type: Function, default: null },
@@ -236,7 +237,7 @@ const hintKey = computed(() => titles[props.section]?.[1] || 'settingsUi.aboutHi
 const theme = computed(() => unref(props.themePreference))
 const locale = currentLocale
 const themes = ['system', 'light', 'dark']
-const mark = publicAsset('logos/tyche-mark-v3.svg')
+const aboutMark = computed(() => props.productMark || publicAsset('logos/tyche-mark-v3.svg'))
 const captainKind = ref('')
 const chatStartMode = ref('single')
 const memberKinds = ref([])
