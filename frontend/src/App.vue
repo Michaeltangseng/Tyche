@@ -24,14 +24,20 @@
       aria-live="polite"
       :aria-label="t('agentDiscovery.title')"
     >
-      <PixelBlast :theme="theme" />
       <div class="agent-discovery-content">
-        <img class="agent-discovery-mark" :src="productMark" alt="" />
+        <div class="agent-discovery-mark" aria-hidden="true">
+          <svg class="agent-discovery-signal" viewBox="0 0 64 64" fill="none">
+            <circle class="agent-discovery-pulse" cx="32" cy="33" r="22" />
+            <circle class="agent-discovery-pulse late" cx="32" cy="33" r="22" />
+            <path class="agent-discovery-ring" pathLength="100" d="M40.98 20.73A15.2 15.2 0 1 1 23.02 20.73" />
+            <path class="agent-discovery-sweep" pathLength="100" d="M40.98 20.73A15.2 15.2 0 1 1 23.02 20.73" />
+            <circle class="agent-discovery-point" cx="32" cy="17.8" r="4" />
+          </svg>
+        </div>
         <div class="agent-discovery-copy">
           <p class="agent-discovery-kicker">{{ t('agentDiscovery.kicker') }}</p>
           <h1>{{ t('agentDiscovery.title') }}</h1>
         </div>
-        <WavePhysicsLoader :theme="theme" />
       </div>
     </section>
 
@@ -87,6 +93,7 @@
           @configure-workspace="workspaceSidebar?.openWorkspaceEditor?.()"
           @toggle-files="toggleRoomDrawer('files')"
           @open-files="roomDrawer = 'files'"
+          @preview-reference="openRoomPreview"
         />
 
         <section v-else class="conversation-pane">
@@ -124,6 +131,7 @@
           :api="api.teamRoom"
           :room-id="activeTeamRoomId"
           :width="roomFilesWidth"
+          :preview-request="roomPreview"
           @close="roomDrawer = null"
           @resize="roomFilesWidth = $event"
         />
@@ -210,8 +218,6 @@
 </template>
 
 <script setup>
-import PixelBlast from './components/PixelBlast.vue'
-import WavePhysicsLoader from './components/WavePhysicsLoader.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import {
   AlertCircleOutline,
@@ -435,6 +441,13 @@ const roomCreateRequest = ref(false)
 
 const PROJECT_DRAWER_DEFAULT_WIDTH = 420
 const roomDrawer = ref(null)
+const roomPreview = ref(null)
+
+function openRoomPreview(request) {
+  if (!request?.kind) return
+  roomPreview.value = { ...request, token: Date.now() }
+  roomDrawer.value = 'files'
+}
 const workspaceSidebar = ref(null)
 const roomFilesWidth = ref(PROJECT_DRAWER_DEFAULT_WIDTH)
 

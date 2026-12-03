@@ -1,6 +1,6 @@
 # Tyche
 
-Tyche is a local-first desktop workspace for the Agent tools already installed on your machine. You open a room on a local directory, put roles into a chat, and let those Agents share one timeline: they see each other's work, take on tasks, and leave reports you can accept. The app stores the room, the conversation, and the run history on this computer.
+Tyche is a local-first desktop workspace for the Agent tools already installed on your machine. The public site is [schemaai-labs.github.io/Tyche](https://schemaai-labs.github.io/Tyche/). You open a room on a local directory, put roles into a chat, and let those Agents share one timeline: they see each other's work, take on tasks, and leave reports you can accept. The app stores the room, the conversation, and the run history on this computer.
 
 <p align="center">
   <a href="architecture.md"><img src="https://img.shields.io/badge/architecture-docs-8B5CF6?style=plastic" alt="Architecture documentation" height="26"></a>
@@ -57,6 +57,13 @@ npm --prefix desktop test
 - [Contributing](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
 
+## References
+
+The room model and the earlier product were developed with reference to these open source projects:
+
+- [Meldwork](https://github.com/Ryder-Sun/Meldwork)
+- [eta](https://github.com/0xfe-project/eta)
+
 ## License
 
-Tyche is open source under the [Apache License 2.0](LICENSE). Commercial use, private use, modification, and redistribution are permitted under the license terms. Apache-2.0 does not grant trademark rights; see [COMMERCIAL_USE.md](COMMERCIAL_USE.md).
+Tyche is open source under the [Apache License 2.0](LICENSE). The public repository is [github.com/Michaeltangseng/Tyche](https://github.com/Michaeltangseng/Tyche). Commercial use, private use, modification, and redistribution are permitted under the license terms. Apache-2.0 does not grant trademark rights; see [COMMERCIAL_USE.md](COMMERCIAL_USE.md).

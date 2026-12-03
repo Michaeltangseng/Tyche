@@ -147,6 +147,7 @@ function createEngine({
         const claimed = outbox.claim(effect.id)
         if (!claimed) throw new Error('ROOM_REPLY_EFFECT_NOT_PENDING')
         let handle
+        let controller = null
         let settledUsage = null
         const settledTrace = []
         const finishData = (data) => {
@@ -238,7 +239,9 @@ function createEngine({
           })
           const prompt = briefingResult.text
           const watermark = briefingResult.seen
-          const controller = new AbortController()
+          controller = new AbortController()
+          // Register before launch so stop reaches the process while it is starting.
+          activeReplies.set(reply.id, { controller, done })
           handle = runtime.start({
             runId: reply.id,
             chatId: reply.chatId,
@@ -247,6 +250,7 @@ function createEngine({
             nativeSessionRef: sessionRow?.native_session_ref ?? null,
             signal: controller.signal,
             onEvent: event => {
+              if (controller.signal.aborted) return
               if (event?.kind === 'usage') settledUsage = mergeSettledUsage(settledUsage, event.usage)
               settleTrace(settledTrace, event)
               onEvent({
@@ -263,9 +267,14 @@ function createEngine({
             sessions.saveNativeRef({ sessionId: session.sessionId, nativeSessionRef: launchResult.nativeSessionRef })
           }
           outbox.succeed(effect.id)
-          timeline.transition(reply.id, ['queued'], 'working')
-          activeReplies.set(reply.id, { controller, done })
+          if (!controller.signal.aborted) timeline.transition(reply.id, ['queued'], 'working')
           Promise.resolve(handle.completion).then(outcome => {
+            for (const step of settledTrace) {
+              if ((step.status === 'running' || step.status === 'pending')
+                && (outcome.status === 'stopped' || outcome.status === 'failed')) {
+                step.status = outcome.status === 'failed' ? 'failed' : 'stopped'
+              }
+            }
             // Keep flags the reply row was born with (for example reviewReply):
             // finishing may add activity, but it must not erase audience data.
             const current = timeline.get(reply.id)
@@ -291,6 +300,8 @@ function createEngine({
           }).finally(() => activeReplies.delete(reply.id))
           return outbox.get(effect.id)
         } catch (error) {
+          controller?.abort()
+          activeReplies.delete(reply.id)
           outbox.fail(effect.id, error)
           try {
             timeline.finish(reply.id, {

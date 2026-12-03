@@ -118,6 +118,8 @@ const LOCAL_IPC_CHANNELS = Object.freeze([
   'team-room:workspace-set',
   'team-room:workspace-confirm',
   'team-room:runtime-events',
+  'web-preview:show',
+  'web-preview:hide',
 ])
 
 let nextRoutingId = 1

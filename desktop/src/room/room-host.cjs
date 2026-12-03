@@ -14,7 +14,7 @@ const { openRoomDatabase } = require('./db.cjs')
 const { createRoomRepository } = require('./repository.cjs')
 const { createRoomReadModel } = require('./read-model.cjs')
 const { createUsageReport } = require('./usage-report.cjs')
-const { createProjectSkillSync } = require('./project-skills.cjs')
+const { createProjectSkillSync, skillAllowRoots } = require('./project-skills.cjs')
 const { createRoomService } = require('./room-service.cjs')
 const { createOarRuntimeAdapter } = require('./runtime-adapter.cjs')
 const { sanitizeRuntimeEvent, sanitizeStoredEvent } = require('./runtime-event-view.cjs')
@@ -847,7 +847,9 @@ function createRoomHost({
       : Number(input.cursor)
     if (!Number.isSafeInteger(cursor) || cursor < 0) throw hostError('TEAM_ROOM_CURSOR_INVALID')
     try {
-      const result = await listDirectory(rootInfo, input.relPath || '', cursor)
+      const result = await listDirectory(rootInfo, input.relPath || '', cursor, {
+        allowedRoots: skillAllowRoots(projectSkills.manifestPath, requireRoom(roomId).workspace),
+      })
       return {
         entries: result.entries,
         cursor: result.cursor,
@@ -915,7 +917,9 @@ function createRoomHost({
     const rootInfo = await rootInfoFor(roomId)
     let opened
     try {
-      opened = await resolveForRead(rootInfo, relPath)
+      opened = await resolveForRead(rootInfo, relPath, {
+        allowedRoots: skillAllowRoots(projectSkills.manifestPath, requireRoom(roomId).workspace),
+      })
     } catch (error) {
       if (error?.code === 'WORKDIR_PATH_REJECTED') throw hostError('ROOM_FILE_PATH_REJECTED')
       throw error

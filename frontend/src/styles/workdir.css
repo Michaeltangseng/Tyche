@@ -68,20 +68,29 @@ body.file-panel-resizing {
 }
 
 .file-panel-resizer {
-  height: 9px;
+  height: 0;
   flex: 0 0 auto;
   position: relative;
+  z-index: 1;
   cursor: row-resize;
+}
+
+.file-panel-resizer::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  right: 0;
+  left: 0;
+  height: 12px;
 }
 
 .file-panel-resizer::after {
   content: "";
   position: absolute;
-  top: 4px;
-  right: 12%;
-  left: 12%;
+  top: 0;
+  right: 0;
+  left: 0;
   height: 1px;
-  border-radius: 1px;
   background: var(--border);
 }
 
@@ -96,13 +105,11 @@ body.file-panel-resizing {
   display: flex;
   flex-direction: column;
   padding: 8px 10px 4px;
-  border-bottom: 1px solid var(--border);
 }
 
 .project-room-drawer-files.preview-hidden .workdir-tree {
   flex: 1 1 auto;
   height: auto !important;
-  border-bottom: 0;
 }
 
 .workdir-tree-header,

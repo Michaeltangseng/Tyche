@@ -22,7 +22,7 @@
         <CloseCircleOutline aria-hidden="true" />
       </button>
     </label>
-    <p v-if="error" class="workdir-tree-error" role="alert">{{ error }}</p>
+    <p v-if="error" class="workdir-tree-error" role="alert">{{ translateError(error) }}</p>
     <div
       v-for="row in filteredRows"
       :key="row.path"
@@ -30,7 +30,7 @@
       :style="{ paddingLeft: `${6 + row.depth * 13}px` }"
     >
       <button
-        v-if="row.kind === 'directory'"
+        v-if="row.kind === 'directory' || row.linkKind === 'directory'"
         class="workdir-tree-entry"
         type="button"
         :aria-expanded="String(expanded.has(row.path))"
@@ -41,6 +41,7 @@
         <FolderOpenOutline v-if="expanded.has(row.path)" class="workdir-tree-icon folder" aria-hidden="true" />
         <FolderOutline v-else class="workdir-tree-icon folder" aria-hidden="true" />
         <span class="workdir-tree-name">{{ row.name }}</span>
+        <small v-if="row.kind === 'link' && row.linkTarget">→ {{ row.linkTarget }}</small>
       </button>
       <span v-else-if="row.kind === 'metadata'" class="workdir-tree-metadata">
         <LockClosedOutline aria-hidden="true" />
@@ -70,6 +71,7 @@
 
 <script setup>
 import { computed, ref } from 'vue'
+import { translateError } from '../../i18n.js'
 import {
   ChevronDownOutline,
   ChevronForwardOutline,

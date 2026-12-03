@@ -17,6 +17,58 @@ const {
 
 const { catalogEntries } = require('./market-catalog.cjs')
 
+const BUILTIN_MARKETS = Object.freeze([
+  {
+    id: 'anthropics/skills',
+    name: 'Anthropic Skills',
+    url: 'https://github.com/anthropics/skills',
+    ref: 'main',
+    lists: Object.freeze(['skills']),
+  },
+  {
+    id: 'openai/skills',
+    name: 'OpenAI Skills',
+    url: 'https://github.com/openai/skills',
+    ref: 'main',
+    lists: Object.freeze(['skills/.curated', 'skills/.system']),
+  },
+  {
+    id: 'vercel-labs/agent-skills',
+    name: 'Vercel Skills',
+    url: 'https://github.com/vercel-labs/agent-skills',
+    ref: 'main',
+    lists: Object.freeze(['skills']),
+  },
+  {
+    id: 'huggingface/skills',
+    name: 'Hugging Face Skills',
+    url: 'https://github.com/huggingface/skills',
+    ref: 'main',
+    lists: Object.freeze(['skills']),
+  },
+  {
+    id: 'remotion-dev/skills',
+    name: 'Remotion Skills',
+    url: 'https://github.com/remotion-dev/skills',
+    ref: 'main',
+    lists: Object.freeze(['skills']),
+  },
+  {
+    id: 'obra/superpowers',
+    name: 'Superpowers',
+    url: 'https://github.com/obra/superpowers',
+    ref: 'main',
+    lists: Object.freeze(['skills']),
+  },
+  {
+    id: 'github/awesome-copilot',
+    name: 'GitHub Copilot Skills',
+    url: 'https://github.com/github/awesome-copilot',
+    ref: 'main',
+    lists: Object.freeze(['skills']),
+  },
+])
+
 const execFileAsync = promisify(execFile)
 const MAX_ENTRIES = 50
 const MAX_WALK_DIRS = 500
@@ -26,6 +78,14 @@ const GIT_MAX_BUFFER = 16 * 1024 * 1024
 const SOURCE_ID = /^src-[a-f0-9]{32}$/
 const TOKEN = /^market-[a-f0-9]{32}$/
 const SHA = /^[a-f0-9]{40}$/i
+const UI_SKILLS_ID = 'ui-skills'
+const UI_SKILLS_REGISTRY_URL = 'https://www.ui-skills.com/skills/registry.txt'
+const UI_SKILL_SLUG = /^[a-z0-9][a-z0-9-]{0,40}\/[a-z0-9][a-z0-9-]{0,80}$/
+const GITHUB_PART = /^[A-Za-z0-9][A-Za-z0-9._-]{0,100}$/
+const REGISTRY_PATH_PART = /^[A-Za-z0-9._-]{1,100}$/
+const MAX_REGISTRY_CHARS = 2_000_000
+const MAX_REGISTRY_DESCRIPTION = 400
+const UI_SKILL_CACHE_MS = 60_000
 
 function marketError(code, cause) {
   return skillError(code, cause)
@@ -81,6 +141,42 @@ function validateSubpath(value) {
   return raw
 }
 
+function folderName(value) {
+  return validSkillName(value) ? value : ''
+}
+
+function builtinMarket(url) {
+  return BUILTIN_MARKETS.find(market => market.url === url) || null
+}
+
+function builtinSubpath(market, subpath) {
+  const normalized = String(subpath || '').replace(/\\/g, '/').replace(/^\/+|\/+$/g, '')
+  const list = market.lists.find(prefix => normalized.startsWith(`${prefix}/`))
+  if (!list) return ''
+  const name = normalized.slice(list.length + 1)
+  if (!folderName(name)) return ''
+  return `${list}/${name}`
+}
+
+async function githubDirectoryNames({ repo, path: directory, ref }) {
+  const encodedPath = String(directory || '').split('/').map(encodeURIComponent).join('/')
+  const url = `https://api.github.com/repos/${repo}/contents/${encodedPath}?ref=${encodeURIComponent(ref || 'main')}`
+  const response = await fetch(url, {
+    headers: {
+      Accept: 'application/vnd.github+json',
+      'User-Agent': 'tyche-skill-market',
+    },
+    signal: AbortSignal.timeout(8000),
+  })
+  if (!response.ok) fail('SKILL_MARKET_FETCH_FAILED')
+  const body = await response.json()
+  if (!Array.isArray(body)) fail('SKILL_MARKET_FETCH_FAILED')
+  return body
+    .filter(item => item && item.type === 'dir')
+    .map(item => item.name)
+    .filter(folderName)
+}
+
 function sourceDto(source) {
   return {
     id: source.id,
@@ -91,7 +187,88 @@ function sourceDto(source) {
     addedAt: source.addedAt || null,
     lastCheckedAt: source.lastCheckedAt || null,
     lastCommit: source.lastCommit || null,
+    group: source.group || '',
   }
+}
+
+function validateGroup(value) {
+  const raw = String(value || '').trim()
+  if (!raw) return ''
+  if (raw.length > 32 || /[\u0000-\u001f]/.test(raw)) fail('SKILL_MARKET_SOURCE_INVALID')
+  return raw
+}
+
+function listedSource(source) {
+  if (source?.group) return true
+  if (source?.catalogOnly) return false
+  return !BUILTIN_MARKETS.some(market => market.url === source?.url)
+}
+
+function parseGithubSkillUrl(raw) {
+  let parsed
+  try { parsed = new URL(raw) } catch { return null }
+  if (parsed.protocol !== 'https:' || parsed.hostname !== 'raw.githubusercontent.com') return null
+  if (parsed.username || parsed.password || parsed.search || parsed.hash) return null
+  let parts
+  try { parts = parsed.pathname.split('/').filter(Boolean).map(decodeURIComponent) } catch { return null }
+  if (parts.length < 5 || parts.at(-1) !== 'SKILL.md') return null
+  const [owner, repo, ref, ...rest] = parts
+  rest.pop()
+  if (!GITHUB_PART.test(owner) || !GITHUB_PART.test(repo) || !rest.length) return null
+  try { validateRef(ref) } catch { return null }
+  if (rest.some(part => part === '.' || part === '..' || !REGISTRY_PATH_PART.test(part))) return null
+  const name = rest.at(-1)
+  const subpath = rest.join('/')
+  if (!folderName(name) || subpath.length > 300) return null
+  return {
+    name,
+    url: `https://github.com/${owner}/${repo}`,
+    ref,
+    subpath,
+  }
+}
+
+function parseUiSkillRegistry(text) {
+  const raw = String(text || '')
+  if (raw.length > MAX_REGISTRY_CHARS) fail('SKILL_MARKET_FETCH_FAILED')
+  const entries = []
+  const seen = new Set()
+  for (const line of raw.split(/\r?\n/)) {
+    const trimmed = line.trim()
+    if (!trimmed || trimmed.startsWith('#')) continue
+    const slugEnd = trimmed.indexOf(' ')
+    if (slugEnd <= 0) continue
+    const slug = trimmed.slice(0, slugEnd)
+    if (!UI_SKILL_SLUG.test(slug) || seen.has(slug)) continue
+    const rest = trimmed.slice(slugEnd + 1).trim()
+    const urlEnd = rest.indexOf(' ')
+    if (urlEnd <= 0) continue
+    const located = parseGithubSkillUrl(rest.slice(0, urlEnd))
+    if (!located) continue
+    seen.add(slug)
+    entries.push({
+      id: slug,
+      name: located.name,
+      description: rest.slice(urlEnd + 1).trim().replace(/\s+/g, ' ').slice(0, MAX_REGISTRY_DESCRIPTION),
+      source: UI_SKILLS_ID,
+      url: located.url,
+      ref: located.ref,
+      subpath: located.subpath,
+    })
+  }
+  return entries
+}
+
+async function fetchUiSkillsRegistry() {
+  const response = await fetch(UI_SKILLS_REGISTRY_URL, {
+    headers: {
+      Accept: 'text/plain',
+      'User-Agent': 'tyche-skill-market',
+    },
+    signal: AbortSignal.timeout(8000),
+  })
+  if (!response.ok) fail('SKILL_MARKET_FETCH_FAILED')
+  return response.text()
 }
 
 function entryDto(staged, meta) {
@@ -166,7 +343,15 @@ function discoverSkillDirectories(root, subpath) {
 }
 
 class SkillMarket {
-  constructor({ library, stagingRoot, limits = DEFAULT_LIMITS, now = () => new Date(), git = runGit } = {}) {
+  constructor({
+    library,
+    stagingRoot,
+    limits = DEFAULT_LIMITS,
+    now = () => new Date(),
+    git = runGit,
+    listRemote = githubDirectoryNames,
+    readRegistry = fetchUiSkillsRegistry,
+  } = {}) {
     if (!library || typeof library.loadStore !== 'function') {
       throw new TypeError('SKILL_MARKET_LIBRARY_REQUIRED')
     }
@@ -178,6 +363,9 @@ class SkillMarket {
     this.limits = limits
     this.now = now
     this.git = git
+    this.listRemote = listRemote
+    this.readRegistry = readRegistry
+    this.uiSkillCache = null
     this.staged = new Map()
     this.previewTasks = new Map()
     this.updateTasks = new Map()
@@ -185,32 +373,125 @@ class SkillMarket {
     this.cleanupStaging()
   }
 
-  catalog() {
+  installedRecord(url, subpath) {
     const store = this.library.loadStore()
-    return catalogEntries().map((entry) => {
-      const installed = Object.entries(store.skills).find(([, skill]) => (
-        skill?.sourceKind === 'market'
-        && skill?.origin?.url === entry.url
-        && skill?.origin?.relativePath === entry.subpath
-      ))
-      return {
-        id: entry.id,
-        name: entry.name,
-        description: entry.description,
-        source: entry.source,
-        url: entry.url,
-        ref: entry.ref,
-        subpath: entry.subpath,
-        installed: Boolean(installed),
-        installedId: installed ? installed[0] : null,
-      }
-    })
+    const installed = Object.entries(store.skills).find(([, skill]) => (
+      skill?.sourceKind === 'market'
+      && skill?.origin?.url === url
+      && skill?.origin?.relativePath === subpath
+    ))
+    return {
+      installed: Boolean(installed),
+      installedId: installed ? installed[0] : null,
+    }
   }
 
-  async installCatalogEntry({ id } = {}) {
-    const entry = catalogEntries().find(item => item.id === id)
-    if (!entry) fail('SKILL_MARKET_ENTRY_NOT_FOUND')
-    const source = this.addSource({ url: entry.url, ref: entry.ref, subpath: '' })
+  catalog() {
+    return catalogEntries().map((entry) => ({
+      id: entry.id,
+      name: entry.name,
+      description: entry.description,
+      source: entry.source,
+      url: entry.url,
+      ref: entry.ref,
+      subpath: entry.subpath,
+      ...this.installedRecord(entry.url, entry.subpath),
+    }))
+  }
+
+  async uiSkillEntries() {
+    const now = Date.now()
+    if (this.uiSkillCache && now - this.uiSkillCache.at < UI_SKILL_CACHE_MS) {
+      return this.uiSkillCache.entries
+    }
+    const entries = parseUiSkillRegistry(await this.readRegistry())
+    this.uiSkillCache = { at: now, entries }
+    return entries
+  }
+
+  async liveCatalog() {
+    const snapshot = this.catalog()
+    const uiSkillTask = this.uiSkillEntries()
+      .then(entries => ({
+        entries: entries.map(entry => ({
+          ...entry,
+          ...this.installedRecord(entry.url, entry.subpath),
+        })),
+        failed: false,
+      }))
+      .catch(() => ({ entries: [], failed: true }))
+    const listed = await Promise.all(BUILTIN_MARKETS.map(async (market) => {
+      try {
+        const entries = []
+        for (const list of market.lists) {
+          const names = await this.listRemote({ repo: market.id, path: list, ref: market.ref })
+          for (const name of names) {
+            const subpath = builtinSubpath(market, `${list}/${name}`)
+            if (!subpath) continue
+            const known = snapshot.find(entry => entry.url === market.url && entry.subpath === subpath)
+            entries.push({
+              id: known?.id || `${market.id.split('/')[0]}/${name}`,
+              name,
+              description: known?.description || '',
+              source: market.id,
+              url: market.url,
+              ref: market.ref,
+              subpath,
+              ...this.installedRecord(market.url, subpath),
+            })
+          }
+        }
+        return { entries, failed: false }
+      } catch {
+        return {
+          entries: snapshot.filter(entry => entry.source === market.id),
+          failed: true,
+        }
+      }
+    }))
+    const uiSkills = await uiSkillTask
+    return {
+      sources: [
+        ...BUILTIN_MARKETS.map(market => ({ id: market.id, name: market.name, url: market.url })),
+        { id: UI_SKILLS_ID, name: 'UI Skills', url: 'https://www.ui-skills.com' },
+      ],
+      entries: [...listed.flatMap(item => item.entries), ...uiSkills.entries],
+      fresh: listed.every(item => !item.failed) && !uiSkills.failed,
+    }
+  }
+
+  async resolveCatalogEntry({ id, url, ref, subpath, name } = {}) {
+    const market = builtinMarket(url)
+    const safePath = market ? builtinSubpath(market, subpath) : ''
+    const safeName = folderName(name)
+    if (market && safePath && safeName && safePath.endsWith(`/${safeName}`)) {
+      if (ref && ref !== market.ref) fail('SKILL_MARKET_ENTRY_NOT_FOUND')
+      return {
+        id: id || `${market.id.split('/')[0]}/${safeName}`,
+        name: safeName,
+        url: market.url,
+        ref: market.ref,
+        subpath: safePath,
+      }
+    }
+    const matches = catalogEntries().filter(item => item.id === id)
+    const entry = safePath ? matches.find(item => item.subpath === safePath) : matches[0]
+    if (entry) return entry
+    if (!UI_SKILL_SLUG.test(String(id || ''))) fail('SKILL_MARKET_ENTRY_NOT_FOUND')
+    const found = (await this.uiSkillEntries()).find(item => item.id === id)
+    if (!found) fail('SKILL_MARKET_ENTRY_NOT_FOUND')
+    return {
+      id: found.id,
+      name: found.name,
+      url: found.url,
+      ref: found.ref,
+      subpath: found.subpath,
+    }
+  }
+
+  async installCatalogEntry({ id, url, ref, subpath, name } = {}) {
+    const entry = await this.resolveCatalogEntry({ id, url, ref, subpath, name })
+    const source = this.addSource({ url: entry.url, ref: entry.ref, subpath: '', catalogOnly: true })
     const target = path.join(this.stagingRoot, `catalog-${sha(entry.id).slice(0, 12)}-${Date.now()}`)
     removeDirectory(target)
     try {
@@ -319,6 +600,7 @@ class SkillMarket {
     const store = this.library.loadStore()
     const installed = Object.values(store.skills).filter(skill => skill.sourceKind === 'market')
     return Object.values(store.sources)
+      .filter(listedSource)
       .map(source => ({
         ...sourceDto(source),
         installedCount: installed.filter(skill => skill.origin?.sourceId === source.id).length,
@@ -330,15 +612,26 @@ class SkillMarket {
     const url = validateUrl(input.url)
     const ref = validateRef(input.ref)
     const subpath = validateSubpath(input.subpath)
+    const group = validateGroup(input.group)
+    const catalogOnly = input.catalogOnly === true
     const id = `src-${sha(`${url}\0${ref}\0${subpath}`).slice(0, 32)}`
     const store = this.library.loadStore()
-    if (store.sources[id]) return sourceDto(store.sources[id])
+    if (store.sources[id]) {
+      if (group && store.sources[id].group !== group) {
+        store.sources[id] = { ...store.sources[id], group }
+        this.library.saveStore(store)
+        this.library.notify()
+      }
+      return sourceDto(store.sources[id])
+    }
     const source = {
       id,
       type: 'git',
       url,
       ref,
       subpath,
+      group,
+      ...(catalogOnly ? { catalogOnly: true } : {}),
       addedAt: this.now().toISOString(),
       lastCheckedAt: null,
       lastCommit: null,
@@ -353,9 +646,6 @@ class SkillMarket {
     if (!SOURCE_ID.test(String(sourceId || ''))) fail('SKILL_MARKET_SOURCE_INVALID')
     const store = this.library.loadStore()
     if (!store.sources[sourceId]) fail('SKILL_MARKET_SOURCE_NOT_FOUND')
-    const used = Object.values(store.skills).some(skill => skill.sourceKind === 'market'
-      && skill.origin?.sourceId === sourceId)
-    if (used) fail('SKILL_MARKET_SOURCE_IN_USE')
     delete store.sources[sourceId]
     this.library.saveStore(store)
     this.library.notify()
@@ -580,6 +870,7 @@ class SkillMarket {
 
 module.exports = {
   SkillMarket,
+  BUILTIN_MARKETS,
   SOURCE_ID,
   TOKEN,
   discoverSkillDirectories,

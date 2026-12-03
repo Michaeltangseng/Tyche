@@ -267,6 +267,7 @@ import {
   WarningOutline,
 } from '@vicons/ionicons5'
 import { agentLabel, agentLogo } from '../catalog.js'
+import { displayChatTitle } from '../chat-title.js'
 import { recentRoomChats } from '../chat-faces.js'
 import { desktopApi } from '../desktop.js'
 import { localDayKey, relativeTime, weekdayOf, weeklyActivity } from '../home-activity.js'
@@ -400,7 +401,7 @@ function chatWhen(row) {
 }
 
 function chatTitle(row) {
-  return row.chat?.title || row.room?.name || ''
+  return displayChatTitle(row.chat?.title) || displayChatTitle(row.room?.name) || ''
 }
 
 function chatMeta(row) {

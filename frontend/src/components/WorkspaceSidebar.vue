@@ -495,6 +495,7 @@ import { loadRoomRunPreferences, userPortrait } from '../room-run-preferences.js
 import { mascotById } from '../room-mascots.js'
 import { loadRoomChatSeen, saveRoomChatSeen } from '../room-chat-read-state.js'
 import { chatActivityTime, chatMemberFaces } from '../chat-faces.js'
+import { displayChatTitle } from '../chat-title.js'
 import RoomMascot from './RoomMascot.vue'
 
 const props = defineProps({
@@ -624,7 +625,7 @@ function chatDeleteTarget(room, chat) {
 
 function teamChatLabel(room, chat) {
   if (chat?.is_primary && (chat.title === room?.name || chat.title === t('room.lobby'))) return t('room.lobby')
-  return chat?.title
+  return displayChatTitle(chat?.title, t)
 }
 
 const teamDeleteTarget = ref(null)

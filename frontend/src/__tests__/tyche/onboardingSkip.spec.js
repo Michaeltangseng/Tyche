@@ -24,7 +24,7 @@ describe('first-run onboarding', () => {
       bridge.localWorkspace.refreshAgents.mockReturnValueOnce(pendingDetection.promise)
     })
 
-    expect(wrapper.get('.agent-discovery-overlay').find('.wave-physics-loader').exists()).toBe(true)
+    expect(wrapper.get('.agent-discovery-overlay').find('.agent-discovery-signal').exists()).toBe(true)
     expect(wrapper.find('.onboarding-dialog').exists()).toBe(false)
     pendingDetection.resolve(undefined)
     await flushPromises()

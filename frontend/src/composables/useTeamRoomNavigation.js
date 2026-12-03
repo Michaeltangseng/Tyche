@@ -1,4 +1,5 @@
 import { computed, onScopeDispose, ref, watch } from 'vue'
+import { displayChatTitle } from '../chat-title.js'
 
 function primaryChatId(room) {
   return room?.primary_chat_id
@@ -114,7 +115,7 @@ export function useTeamRoomNavigation({ roomApi, activeView, t, showError = () =
 
   function nextChatTitle(room) {
     const base = t('room.newChatTitle')
-    const titles = new Set((room?.chats || []).map(chat => chat.title))
+    const titles = new Set((room?.chats || []).map(chat => displayChatTitle(chat.title, t)))
     if (!titles.has(base)) return base
     let index = 2
     while (titles.has(`${base} ${index}`)) index += 1

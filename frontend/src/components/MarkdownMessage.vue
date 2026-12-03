@@ -1,5 +1,5 @@
 <template>
-  <div ref="root" class="message-content markdown-body" v-html="html" />
+  <div ref="root" class="message-content markdown-body" v-html="html" @click="onReferenceClick" />
 </template>
 
 <script setup>
@@ -16,7 +16,21 @@ const props = defineProps({
   mentionProfiles: { type: Array, default: () => [] },
 })
 
+const emit = defineEmits(['preview'])
 const html = computed(() => renderMarkdown(props.content, props.mentionProfiles))
+
+function onReferenceClick(event) {
+  const file = event.target?.closest?.('[data-file-path]')
+  if (file) {
+    event.preventDefault()
+    emit('preview', { kind: 'file', path: file.dataset.filePath })
+    return
+  }
+  const link = event.target?.closest?.('a[data-link-url]')
+  if (!link) return
+  event.preventDefault()
+  emit('preview', { kind: 'link', url: link.dataset.linkUrl })
+}
 const root = ref(null)
 const cleanupCallbacks = []
 const copyResetTimers = new Set()

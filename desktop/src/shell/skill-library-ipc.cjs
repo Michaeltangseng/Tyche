@@ -150,25 +150,30 @@ function registerSkillLibraryIpc({ registerTrustedHandle, getLibrary, shell } = 
     return { opened: !error }
   })
 
-  registerTrustedHandle(CHANNELS.marketCatalog, () => library().market.catalog())
+  registerTrustedHandle(CHANNELS.marketCatalog, () => library().market.liveCatalog())
 
   registerTrustedHandle(CHANNELS.marketInstallCatalog, async (input) => {
-    const parsed = assertInput(input, ['id'])
-    const id = text(parsed.id, 160)
-    if (!/^[a-z0-9][a-z0-9-]{0,40}\/[a-z0-9][a-z0-9-]{0,80}$/.test(id)) {
+    const parsed = assertInput(input, ['id', 'url', 'ref', 'subpath', 'name'])
+    const id = parsed.id === undefined ? '' : text(parsed.id, 240)
+    const url = parsed.url === undefined ? '' : text(parsed.url, 2000)
+    const ref = parsed.ref === undefined ? '' : text(parsed.ref, 200)
+    const subpath = parsed.subpath === undefined ? '' : text(parsed.subpath, 300)
+    const name = parsed.name === undefined ? '' : text(parsed.name, 80)
+    if (!url && !/^[a-z0-9][a-z0-9-]{0,40}\/[a-z0-9][a-z0-9-]{0,80}$/.test(id)) {
       throw ipcError('SKILL_LIBRARY_INPUT_INVALID')
     }
-    return library().market.installCatalogEntry({ id })
+    return library().market.installCatalogEntry({ id, url, ref, subpath, name })
   })
 
   registerTrustedHandle(CHANNELS.marketSources, () => library().market.listSources())
 
   registerTrustedHandle(CHANNELS.marketAddSource, (input) => {
-    const parsed = assertInput(input, ['url', 'ref', 'subpath'])
+    const parsed = assertInput(input, ['url', 'ref', 'subpath', 'group'])
     const url = text(parsed.url, 2000)
     const ref = parsed.ref === undefined ? '' : text(parsed.ref, 200)
     const subpath = parsed.subpath === undefined ? '' : text(parsed.subpath, 300)
-    return library().market.addSource({ url, ref, subpath })
+    const group = parsed.group === undefined ? '' : text(parsed.group, 32)
+    return library().market.addSource({ url, ref, subpath, group })
   })
 
   registerTrustedHandle(CHANNELS.marketRemoveSource, (input) => {

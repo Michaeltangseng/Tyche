@@ -7,7 +7,9 @@
   overflow: hidden;
   isolation: isolate;
   padding: 32px;
-  background: var(--bg);
+  background:
+    radial-gradient(ellipse 46% 38% at 50% 44%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 72%),
+    var(--bg);
   color: var(--text);
   cursor: progress;
 }
@@ -25,16 +27,58 @@
 
 .agent-discovery-mark {
   position: relative;
-  display: block;
-  width: 52px;
-  height: 52px;
+  width: 84px;
+  height: 84px;
   margin-bottom: 28px;
-  object-fit: contain;
-  filter: drop-shadow(0 9px 20px color-mix(in srgb, var(--accent) 18%, transparent));
 }
 
-.agent-discovery-content > .wave-physics-loader {
-  margin-top: 24px;
+.agent-discovery-signal {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.agent-discovery-ring,
+.agent-discovery-sweep,
+.agent-discovery-pulse {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.agent-discovery-ring,
+.agent-discovery-sweep {
+  stroke-width: 6.4;
+}
+
+.agent-discovery-ring {
+  stroke: var(--text);
+  stroke-dasharray: 100;
+  animation: agent-discovery-draw 0.9s var(--ease-out) both;
+}
+
+.agent-discovery-sweep {
+  stroke: var(--accent);
+  stroke-dasharray: 14 86;
+  animation: agent-discovery-sweep 2.6s linear 0.7s infinite;
+}
+
+.agent-discovery-point {
+  fill: #ef5a45;
+  transform-origin: 32px 17.8px;
+  animation: agent-discovery-point 0.55s var(--ease-out) 0.45s both;
+}
+
+.agent-discovery-pulse {
+  stroke: var(--accent);
+  stroke-width: 1.2;
+  transform-origin: 32px 33px;
+  opacity: 0;
+  animation: agent-discovery-pulse 2.8s var(--ease-out) infinite;
+}
+
+.agent-discovery-pulse.late {
+  animation-delay: 1.4s;
 }
 
 .agent-discovery-copy {
@@ -46,12 +90,10 @@
 }
 
 .agent-discovery-kicker {
-  margin: 0 0 9px;
-  color: var(--accent);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  margin: 0 0 8px;
+  color: var(--accent-text);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
 }
 
 .agent-discovery-copy h1 {
@@ -81,10 +123,41 @@
   transform: translateY(8px) scale(0.985);
 }
 
+@keyframes agent-discovery-draw {
+  from { stroke-dashoffset: 100; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes agent-discovery-sweep {
+  to { stroke-dashoffset: -100; }
+}
+
+@keyframes agent-discovery-point {
+  from { opacity: 0; transform: scale(0.4); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes agent-discovery-pulse {
+  0% { opacity: 0.4; transform: scale(0.78); }
+  100% { opacity: 0; transform: scale(1.42); }
+}
+
 @media (max-width: 480px) {
   .agent-discovery-overlay { padding: 24px; }
   .agent-discovery-copy h1 { font-size: 26px; }
-  .agent-discovery-mark { margin-bottom: 20px; }
+  .agent-discovery-mark { width: 72px; height: 72px; margin-bottom: 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agent-discovery-ring,
+  .agent-discovery-point {
+    animation: none;
+  }
+
+  .agent-discovery-sweep,
+  .agent-discovery-pulse {
+    display: none;
+  }
 }
 /* The sidebar also shows skeleton rows during Agent discovery
    until the first detection returns. Only transform and opacity animate. */

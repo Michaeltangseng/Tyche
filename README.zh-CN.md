@@ -1,6 +1,6 @@
 # Tyche
 
-Tyche 是一个本地优先的桌面工作区，用来把你电脑上已经在用的 Agent 放进同一个房间。你选定一个本地目录，为对话配置角色，这些 Agent 就共享一条时间线：看见彼此的工作、自己建立任务，并留下可以验收的报告。房间、对话和运行记录都保存在这台电脑上。
+Tyche 是一个本地优先的桌面工作区，用来把你电脑上已经在用的 Agent 放进同一个房间。公开网站是 [schemaai-labs.github.io/Tyche](https://schemaai-labs.github.io/Tyche/)。你选定一个本地目录，为对话配置角色，这些 Agent 就共享一条时间线：看见彼此的工作、自己建立任务，并留下可以验收的报告。房间、对话和运行记录都保存在这台电脑上。
 
 <p align="center">
   <a href="architecture.md"><img src="https://img.shields.io/badge/架构-文档-8B5CF6?style=plastic" alt="项目架构文档" height="26"></a>
@@ -57,6 +57,13 @@ npm --prefix desktop test
 - [参与贡献](CONTRIBUTING.md)
 - [安全策略](SECURITY.md)
 
+## 参考
+
+房间模型和此前的产品实现参考了这些开源项目：
+
+- [Meldwork](https://github.com/Ryder-Sun/Meldwork)
+- [eta](https://github.com/0xfe-project/eta)
+
 ## 许可证
 
-Tyche 以 [Apache License 2.0](LICENSE) 开源。依照许可证条款，允许商业使用、私人使用、修改和再分发。Apache-2.0 不授予商标权，见 [COMMERCIAL_USE.md](COMMERCIAL_USE.md)。
+Tyche 以 [Apache License 2.0](LICENSE) 开源。公开仓库是 [github.com/Michaeltangseng/Tyche](https://github.com/Michaeltangseng/Tyche)。依照许可证条款，允许商业使用、私人使用、修改和再分发。Apache-2.0 不授予商标权，见 [COMMERCIAL_USE.md](COMMERCIAL_USE.md)。

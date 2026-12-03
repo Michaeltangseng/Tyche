@@ -173,6 +173,7 @@
                     :content="entry.message.content"
                     :mention-profiles="mentionProfiles"
                     :class="{ 'room-message-streaming': isWorking(entry.message) }"
+                    @preview="emit('preview-reference', $event)"
                   />
                   <MarkdownMessage
                     v-else-if="liveFor(entry.message)?.text"
@@ -181,6 +182,7 @@
                     :content="liveFor(entry.message).text"
                     :mention-profiles="mentionProfiles"
                     aria-live="polite"
+                    @preview="emit('preview-reference', $event)"
                   />
                   <p v-else-if="isWorking(entry.message) && !entry.handoffs.length" class="room-thinking" aria-live="polite">{{ t('room.thinkingNow') }}</p>
                   <div v-if="entry.handoffs.length" class="room-handoff-list">
@@ -213,6 +215,7 @@
                         class="room-message-handoff"
                         :content="handoff.message.content"
                         :mention-profiles="mentionProfiles"
+                        @preview="emit('preview-reference', $event)"
                       />
                     </div>
                   </div>
@@ -242,6 +245,7 @@
                     :live="liveFor(entry.message)"
                     :steps="entry.message.data?.trace || null"
                     :thinking="replyThinking(entry.message)"
+                    :run-status="entry.message.status"
                   />
                   <div v-if="entry.message.status === 'waiting_for_input'" class="room-actions">
                     <span class="room-muted">{{ t('room.waitingForInput') }}</span>
@@ -611,6 +615,7 @@ import { desktopApi } from '../desktop.js'
 import { distinctGlows } from '../role-portraits.js'
 import { roomMascot, roleFace, ROOM_MASCOTS, mascotById } from '../room-mascots.js'
 import RoomMascot from './RoomMascot.vue'
+import { displayChatTitle } from '../chat-title.js'
 import { t } from '../i18n.js'
 import { keptSkillIds, selectableSkills, skillTokenEstimate } from '../skillInventory.js'
 import { useRoomWorkspace } from '../composables/useRoomWorkspace.js'
@@ -631,7 +636,7 @@ const props = defineProps({
   openRequest: { type: Object, default: null },
   filesOpen: { type: Boolean, default: false },
 })
-const emit = defineEmits(['create-request-consumed', 'active-change', 'toggle-files', 'open-files', 'configure-workspace'])
+const emit = defineEmits(['create-request-consumed', 'active-change', 'toggle-files', 'open-files', 'configure-workspace', 'preview-reference'])
 
 const {
   rooms,
@@ -782,7 +787,7 @@ const projectLabel = computed(() => snapshot.value?.room?.name || rooms.value.fi
 const activeChatLabel = computed(() => {
   const item = chat.value
   if (!item) return snapshot.value ? t('room.chat') : t('room.title')
-  return item.title
+  return displayChatTitle(item.title)
 })
 const composerCaptain = computed(() => roles.value.find(role => role.is_captain) || null)
 const userMascot = computed(() => mascotById(userPortrait.value))
@@ -1493,7 +1498,7 @@ function beginTitleEdit() {
   nextTick(() => {
     const el = titleText.value
     if (!el) return
-    el.textContent = chat.value?.title || ''
+    el.textContent = activeChatLabel.value || ''
     el.focus()
     const range = document.createRange()
     range.selectNodeContents(el)
@@ -1515,7 +1520,7 @@ async function commitTitleEdit(event) {
     titleEditCancelled = false
     return
   }
-  if (!next || next === chat.value?.title) return
+  if (!next || next === activeChatLabel.value || next === chat.value?.title) return
   await renameChat(next)
 }
 

@@ -199,6 +199,8 @@ export const DESKTOP_ERROR_MESSAGE_KEYS = Object.freeze({
   LOCAL_ATTACHMENT_TYPE_UNSUPPORTED: 'error.attachmentType',
   LOCAL_ATTACHMENT_OPEN_UNAVAILABLE: 'error.attachmentOpen',
   LOCAL_ATTACHMENT_OPEN_FAILED: 'error.attachmentOpen',
+  ROOM_FILE_PATH_REJECTED: 'error.roomFileRejected',
+  WORKDIR_PATH_REJECTED: 'error.roomFileRejected',
   LOCAL_SKILL_LIMIT: 'error.skillLimit',
   LOCAL_SKILL_SELECTION_INVALID: 'error.skillInvalid',
   LOCAL_KNOWLEDGE_BASE_SELECTION_INVALID: 'error.knowledgeBaseInvalid',

@@ -95,6 +95,8 @@ class SkillLibrary {
     limits = {},
     now = () => new Date(),
     onChanged = () => {},
+    listRemote,
+    readRegistry,
   } = {}) {
     if (typeof libraryRoot !== 'string' || !path.isAbsolute(libraryRoot)) {
       fail('SKILL_LIBRARY_STORE_INVALID')
@@ -120,6 +122,8 @@ class SkillLibrary {
       stagingRoot: path.join(this.marketRoot, 'staging'),
       limits: this.limits,
       now: this.now,
+      ...(typeof listRemote === 'function' ? { listRemote } : {}),
+      ...(typeof readRegistry === 'function' ? { readRegistry } : {}),
     })
   }
 

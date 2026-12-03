@@ -40,6 +40,83 @@ function removeRuntimePid({ directory, runId }) {
   } catch { /* cleanup is best effort */ }
 }
 
+async function stopRecordedProcess(file, { kill = process.kill, inspectFn = inspect, warn = () => {} } = {}) {
+  let text
+  try {
+    text = fs.readFileSync(file, 'utf8')
+  } catch {
+    return { killed: false, removed: false, skipped: false }
+  }
+  const tab = text.indexOf('\t')
+  const pid = Number.parseInt((tab < 0 ? text : text.slice(0, tab)).trim(), 10)
+  const recordedStart = tab < 0 ? '' : text.slice(tab + 1).trim()
+  if (!Number.isInteger(pid) || pid <= 0 || recordedStart === '') {
+    fs.rmSync(file, { force: true })
+    return { killed: false, removed: true, skipped: false }
+  }
+
+  const currentStart = await inspectFn.processStartTime(pid, { execFileFn: psInC }).catch(() => null)
+  if (currentStart === null) {
+    // The launcher may have exec'd/exited while its children stayed in the
+    // process group. The group id is the recorded PID; kill it if it still
+    // has members, otherwise only forget the stale file.
+    let groupAlive = true
+    try {
+      groupAlive = !inspectFn.groupEmpty(pid, { killFn: kill })
+    } catch {
+      groupAlive = false
+    }
+    let killed = false
+    if (groupAlive) {
+      try {
+        kill(-pid, 'SIGKILL')
+        killed = true
+      } catch { /* the group is already gone */ }
+    }
+    fs.rmSync(file, { force: true })
+    return { killed, removed: true, skipped: groupAlive && !killed }
+  }
+
+  if (currentStart !== recordedStart) {
+    // The PID now belongs to another process; never signal it.
+    fs.rmSync(file, { force: true })
+    return { killed: false, removed: true, skipped: true }
+  }
+
+  let pgid = pid
+  try {
+    pgid = await inspectFn.processGroupOf(pid) ?? pid
+  } catch { /* fall back to the recorded PID as the group */ }
+  let killed = false
+  try {
+    kill(-pgid, 'SIGKILL')
+    killed = true
+  } catch {
+    try {
+      kill(pid, 'SIGKILL')
+      killed = true
+    } catch {
+      killed = false
+    }
+  }
+  if (!killed) warn(`could not stop runtime process ${pid} from ${path.basename(file)}`)
+  fs.rmSync(file, { force: true })
+  return { killed, removed: true, skipped: !killed }
+}
+
+async function stopRuntimeProcess({
+  directory,
+  runId,
+  kill = process.kill,
+  inspectFn = inspect,
+  warn = () => {},
+} = {}) {
+  if (process.platform === 'win32') return { killed: false, unsupported: true }
+  const file = pidFilePath(directory, runId)
+  if (!fs.existsSync(file)) return { killed: false, removed: false, skipped: false }
+  return stopRecordedProcess(file, { kill, inspectFn, warn })
+}
+
 async function sweepRuntimeProcesses({
   directory,
   kill = process.kill,
@@ -60,79 +137,12 @@ async function sweepRuntimeProcesses({
   let skipped = 0
   for (const name of fs.readdirSync(directory)) {
     if (!name.endsWith('.pid')) continue
-    const file = path.join(directory, name)
-    let text
-    try {
-      text = fs.readFileSync(file, 'utf8')
-    } catch {
-      continue
-    }
-    const tab = text.indexOf('\t')
-    const pid = Number.parseInt((tab < 0 ? text : text.slice(0, tab)).trim(), 10)
-    const recordedStart = tab < 0 ? '' : text.slice(tab + 1).trim()
-    if (!Number.isInteger(pid) || pid <= 0 || recordedStart === '') {
-      fs.rmSync(file, { force: true })
-      removed += 1
-      continue
-    }
-
-    const currentStart = await inspectFn.processStartTime(pid, { execFileFn: psInC }).catch(() => null)
-    if (currentStart === null) {
-      // The launcher may have exec'd/exited while its children stayed in the
-      // process group. The group id is the recorded PID; kill it if it still
-      // has members, otherwise only forget the stale file.
-      let groupAlive = true
-      try {
-        groupAlive = !inspectFn.groupEmpty(pid, { killFn: kill })
-      } catch {
-        groupAlive = false
-      }
-      if (groupAlive) {
-        try {
-          kill(-pid, 'SIGKILL')
-          killed += 1
-        } catch {
-          skipped += 1
-        }
-      }
-      fs.rmSync(file, { force: true })
-      removed += 1
-      continue
-    }
-
-    if (currentStart !== recordedStart) {
-      // The PID now belongs to another process; never signal it.
-      fs.rmSync(file, { force: true })
-      removed += 1
-      skipped += 1
-      continue
-    }
-
-    let pgid = pid
-    try {
-      pgid = await inspectFn.processGroupOf(pid) ?? pid
-    } catch { /* fall back to the recorded PID as the group */ }
-    let ok = false
-    try {
-      kill(-pgid, 'SIGKILL')
-      ok = true
-    } catch {
-      try {
-        kill(pid, 'SIGKILL')
-        ok = true
-      } catch {
-        ok = false
-      }
-    }
-    if (ok) killed += 1
-    else {
-      skipped += 1
-      warn(`could not stop runtime process ${pid} from ${name}`)
-    }
-    fs.rmSync(file, { force: true })
-    removed += 1
+    const result = await stopRecordedProcess(path.join(directory, name), { kill, inspectFn, warn })
+    if (result.killed) killed += 1
+    if (result.removed) removed += 1
+    if (result.skipped) skipped += 1
   }
   return { killed, removed, skipped }
 }
 
-module.exports = { pidFilePath, removeRuntimePid, sweepRuntimeProcesses }
+module.exports = { pidFilePath, removeRuntimePid, stopRuntimeProcess, sweepRuntimeProcesses }

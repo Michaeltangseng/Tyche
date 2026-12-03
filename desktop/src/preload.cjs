@@ -268,6 +268,10 @@ if (isLocalDocument) Object.assign(desktopApi, {
     remove: packageId => ipcRenderer.invoke('local-agent-connector:remove', packageId),
     delete: instanceId => ipcRenderer.invoke('local-agent-connector:delete', instanceId),
   }),
+  webPreview: Object.freeze({
+    show: input => ipcRenderer.invoke('web-preview:show', input),
+    hide: () => ipcRenderer.invoke('web-preview:hide'),
+  }),
   localAttachments: Object.freeze({
     pickAttachments: remainingCapacity => ipcRenderer.invoke(
       'local-attachments:pick', remainingCapacity,

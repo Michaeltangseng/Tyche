@@ -15,40 +15,6 @@
           </span>
         </button>
         </div>
-      <div
-        ref="shortcutMenu"
-        class="shortcut-menu-anchor"
-        @mouseenter="openShortcutMenu"
-        @mouseleave="scheduleShortcutMenuClose"
-        @focusin="openShortcutMenu"
-        @focusout="closeShortcutMenuAfterFocus"
-      >
-        <button
-          class="icon-button"
-          type="button"
-          :title="t('shortcut.title')"
-          :aria-label="t('shortcut.title')"
-          :aria-expanded="String(shortcutMenuOpen)"
-          aria-controls="keyboard-shortcut-menu"
-        >
-          <span class="keyboard-shortcut-icon" aria-hidden="true"><span /></span>
-        </button>
-        <section
-          v-if="shortcutMenuOpen"
-          id="keyboard-shortcut-menu"
-          class="shortcut-menu"
-          role="tooltip"
-          :aria-label="t('shortcut.title')"
-        >
-          <header>{{ t('shortcut.title') }}</header>
-          <ul>
-            <li v-for="shortcut in shortcutDefinitions" :key="shortcut.labelKey">
-              <span>{{ t(shortcut.labelKey) }}</span>
-              <kbd>{{ shortcut.keys }}</kbd>
-            </li>
-          </ul>
-        </section>
-      </div>
       </div>
 </template>
 <script setup>

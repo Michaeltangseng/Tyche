@@ -11,6 +11,14 @@ function createFakeRuntime({ deferCompletion = false } = {}) {
     let rejectCompletion
     const completion = new Promise((resolve, reject) => { resolveCompletion = resolve; rejectCompletion = reject })
     pending.push({ input, resolveLaunch, rejectLaunch, resolveCompletion, rejectCompletion })
+    if (input.signal) {
+      const stop = () => {
+        resolveLaunch({ nativeSessionRef: `fake-native-${input.runId}` })
+        resolveCompletion({ status: 'stopped', text: '' })
+      }
+      if (input.signal.aborted) queueMicrotask(stop)
+      else input.signal.addEventListener('abort', stop, { once: true })
+    }
     queueMicrotask(() => {
       resolveLaunch({ nativeSessionRef: `fake-native-${input.runId}` })
       if (!deferCompletion) {

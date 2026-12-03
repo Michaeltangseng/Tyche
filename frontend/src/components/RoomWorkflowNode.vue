@@ -23,7 +23,6 @@
         class="room-flow-kids"
         :data-single="row.length === 1 ? 'true' : undefined"
         :data-follow="rowIndex > 0 ? 'true' : undefined"
-        :style="rowIndex > 0 ? { '--row-count': row.length } : undefined"
       >
         <div v-for="child in row" :key="child.id" class="room-flow-child">
           <span v-if="labelFor(child)" class="room-flow-label" :title="labelFor(child)">{{ labelFor(child) }}</span>
@@ -87,6 +86,7 @@ function labelFor(child) {
 
 <style scoped>
 .room-flow-branch {
+  --flow-line: color-mix(in srgb, var(--text-soft) 58%, transparent);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -180,8 +180,9 @@ function labelFor(child) {
   left: 50%;
   top: 100%;
   width: 1px;
-  height: 14px;
-  background: color-mix(in srgb, var(--text-soft) 42%, transparent);
+  height: 15px;
+  transform: translateX(-50%);
+  background: var(--flow-line);
 }
 
 .room-flow-rows {
@@ -197,29 +198,24 @@ function labelFor(child) {
   padding-bottom: 8px;
 }
 
+.room-flow-kids:has(+ .room-flow-kids) {
+  padding-bottom: 0;
+}
+
 .room-flow-kids[data-follow="true"] {
   position: relative;
-  margin-top: 22px;
+  margin-top: 18px;
 }
 
 .room-flow-kids[data-follow="true"]::before {
   content: "";
   position: absolute;
-  top: -14px;
-  left: calc(100% / (var(--row-count) * 2));
-  right: calc(100% / (var(--row-count) * 2));
-  height: 14px;
-  border: 1px solid color-mix(in srgb, var(--text-soft) 42%, transparent);
-  border-bottom: 0;
-  background: transparent;
-}
-
-.room-flow-kids[data-follow="true"][data-single="true"]::before {
+  top: -18px;
   left: 50%;
-  right: auto;
   width: 1px;
-  border: 0;
-  background: color-mix(in srgb, var(--text-soft) 42%, transparent);
+  height: 19px;
+  transform: translateX(-50%);
+  background: var(--flow-line);
 }
 
 .room-flow-child {
@@ -229,27 +225,28 @@ function labelFor(child) {
   flex-direction: column;
   align-items: center;
   min-width: 84px;
-  padding: 22px 8px 0;
+  padding: 28px 8px 0;
 }
 
 .room-flow-child::before,
 .room-flow-child::after {
   content: "";
   position: absolute;
-  background: color-mix(in srgb, var(--text-soft) 42%, transparent);
+  background: var(--flow-line);
 }
 
 .room-flow-child::before {
   top: 0;
   left: 50%;
   width: 1px;
-  height: 22px;
+  height: 28px;
+  transform: translateX(-50%);
 }
 
 .room-flow-child::after {
   top: 0;
-  left: 0;
-  right: 0;
+  left: -1px;
+  right: -1px;
   height: 1px;
 }
 
@@ -268,9 +265,9 @@ function labelFor(child) {
 .room-flow-label {
   position: absolute;
   z-index: 1;
-  top: 5px;
+  top: 10px;
   left: 50%;
-  max-width: calc(100% - 12px);
+  max-width: 72px;
   padding: 0 4px;
   overflow: hidden;
   transform: translateX(-50%);

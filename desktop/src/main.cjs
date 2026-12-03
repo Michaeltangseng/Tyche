@@ -100,6 +100,7 @@ const { loadedWorkPreferences } = require('./workspace/work-preferences.cjs')
 const { SkillLibrary } = require('./skills/skill-library.cjs')
 const { registerSkillLibraryIpc } = require('./shell/skill-library-ipc.cjs')
 const { registerTeamRoomIpc } = require('./shell/team-room-ipc.cjs')
+const { createWebPreview } = require('./shell/web-preview.cjs')
 const { nativeOpenClawOptions } = require('./agents/cli/openclaw-runtime.cjs')
 const { migrateLegacyProductData } = require('./product-data-migration.cjs')
 const LOCAL_AGENT_KINDS = new Set([
@@ -1102,6 +1103,12 @@ function registerIpc() {
     getLibrary: () => skillLibrary,
     shell,
   })
+  const webPreview = createWebPreview({
+    getMainWindow: () => mainWindow,
+    openExternalUrl,
+  })
+  registerTrustedHandle('web-preview:show', input => webPreview.show(input))
+  registerTrustedHandle('web-preview:hide', () => webPreview.hide())
 }
 
 const hasSingleInstanceLock = app.requestSingleInstanceLock()

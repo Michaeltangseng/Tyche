@@ -3,21 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Tyche — Set the Goal. Let Agents Work Together.</title>
-  <meta name="description" content="Tyche is a local-first multi-Agent collaboration workspace for macOS. Let your Agents share context, discuss, carry out authorized work, and check results. Step in for key decisions." />
+  <title>Tyche — The Captain forms the team.</title>
+  <meta name="description" content="Tyche is a local multi-Agent workspace built as a group chat. A Captain creates the team, assigns each member, and configures the role — prompt, skills, and the rest — so the group can collaborate on the task." />
   <meta name="keywords" content="multi-agent collaboration, autonomous Agent collaboration, local-first Agent workspace, shared context, Agent task execution, local Agent tools, Tyche" />
-  <meta property="og:title" content="Tyche — Set the Goal. Let Agents Work Together." />
-  <meta property="og:description" content="Bring your existing Agents into one working group. Less manual coordination as Agents discuss, advance authorized work, and check results. You make key decisions." />
+  <meta property="og:title" content="Tyche — The Captain forms the team." />
+  <meta property="og:description" content="A local group chat for many Agents. The Captain creates the team, assigns each role, and configures its prompt, skills, and the rest." />
   <meta property="og:image" content="assets/screenshots/tyche-group-collaboration.png" />
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://ryder-sun.github.io/Tyche/" />
+  <meta property="og:url" content="https://schemaai-labs.github.io/Tyche/" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Tyche — Set the Goal. Let Agents Work Together." />
-  <meta name="twitter:description" content="Let your Agents share context, discuss, carry out authorized work, and check results. Less manual coordination, with you making key decisions." />
+  <meta name="twitter:title" content="Tyche — The Captain forms the team." />
+  <meta name="twitter:description" content="A local group chat for many Agents. The Captain creates the team and configures each role, then the group collaborates on the task." />
   <meta name="twitter:image" content="assets/screenshots/tyche-group-collaboration.png" />
   <meta name="theme-color" content="#000000" />
   <meta name="robots" content="index, follow" />
-  <link rel="canonical" href="https://ryder-sun.github.io/Tyche/" />
+  <link rel="canonical" href="https://schemaai-labs.github.io/Tyche/" />
 
   <script type="application/ld+json">
   {
@@ -33,8 +33,8 @@
         "description": "Tyche is a local-first multi-Agent collaboration workspace for macOS. Selected Agents share context, discuss approaches, carry out authorized work, and check results with less manual coordination. Users set goals and permissions and step in when information or key decisions are needed.",
         "featureList": "Autonomous Agent collaboration, shared task context, peer contributions and reviews, authorized task execution, Concurrent Responses, Auto Discussion, opt-in workspace writes, user decisions when needed, local collaboration history, multimodal attachments, selected knowledge sources",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-        "author": { "@type": "Organization", "name": "Tyche", "url": "https://github.com/Ryder-Sun/Tyche" },
-        "downloadUrl": "https://github.com/Ryder-Sun/Tyche/releases/tag/Tyche-V1.0.9",
+        "author": { "@type": "Organization", "name": "Tyche", "url": "https://github.com/Michaeltangseng/Tyche" },
+        "downloadUrl": "https://github.com/Michaeltangseng/Tyche/releases/tag/Tyche-V1.0.9",
         "softwareRequirements": "macOS with Apple silicon. At least one supported local Agent CLI installed (Codex, Claude Code, Gemini CLI, Hermes, OpenCode, or another listed Agent)."
       },
       {
@@ -104,7 +104,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="styles.css?v=20261028.4" />
+  <link rel="stylesheet" href="styles.css?v=20261203.1" />
 </head>
 <body>
 
@@ -125,7 +125,7 @@
       <a href="#compare" class="nav-link" data-spy="compare"><span data-zh="产品特点">How it differs</span></a>
       <a href="#faq" class="nav-link" data-spy="faq"><span data-zh="常见问题">FAQ</span></a>
     </nav>
-    <a class="cta-dark magnet" href="https://github.com/Ryder-Sun/Tyche/releases/tag/Tyche-V1.0.9" target="_blank" rel="noopener" data-zh="&lt;span class=&quot;cta-status&quot;&gt;&lt;/span&gt; 下载 V1.0.9">
+    <a class="cta-dark magnet" href="https://github.com/Michaeltangseng/Tyche/releases/tag/Tyche-V1.0.9" target="_blank" rel="noopener" data-zh="&lt;span class=&quot;cta-status&quot;&gt;&lt;/span&gt; 下载 V1.0.9">
       <span class="cta-status"></span> Download V1.0.9
     </a>
     <button type="button" class="language-toggle" id="languageToggle" aria-label="Switch to Chinese">中 / EN</button>
@@ -145,40 +145,33 @@
     <a href="#scenario" class="m-link"><span data-zh="真实协作">In a run</span></a>
     <a href="#compare" class="m-link"><span data-zh="产品特点">How it differs</span></a>
     <a href="#faq" class="m-link"><span data-zh="常见问题">FAQ</span></a>
-    <a href="https://github.com/Ryder-Sun/Tyche/releases/tag/Tyche-V1.0.9" target="_blank" rel="noopener" class="m-link m-signin"><span data-zh="下载 V1.0.9">Download V1.0.9</span></a>
+    <a href="https://github.com/Michaeltangseng/Tyche/releases/tag/Tyche-V1.0.9" target="_blank" rel="noopener" class="m-link m-signin"><span data-zh="下载 V1.0.9">Download V1.0.9</span></a>
   </nav>
 
   <!-- ================= HERO ================= -->
   <section class="hero" id="top">
     <div class="bg" aria-hidden="true">
-      <img class="bg-still" src="assets/bg-keyframe.png" alt="" />
       <canvas class="bg-canvas" id="bgCanvas"></canvas>
-      <video class="bg-video" id="bgVideoA" autoplay muted loop playsinline preload="auto" poster="assets/bg-keyframe.png">
-        <source src="assets/tyche-bg-v2.mp4" type="video/mp4" />
-      </video>
-      <video class="bg-video bg-video-b" id="bgVideoB" muted loop playsinline preload="auto" poster="assets/bg-keyframe.png">
-        <source src="assets/tyche-bg-v2.mp4" type="video/mp4" />
-      </video>
       <div class="bg-veil"></div>
-      <div class="bg-vignette"></div>
     </div>
 
+    <div class="hero-layout">
     <div class="hero-inner">
-      <p class="eyebrow" data-decrypt data-text="LOCAL-FIRST · MULTI-AGENT COLLABORATION" data-zh="本地优先 · 多 AGENT 协作">LOCAL-FIRST · MULTI-AGENT COLLABORATION</p>
+      <p class="eyebrow" data-decrypt data-text="LOCAL GROUP · CAPTAIN ASSIGNS THE TEAM" data-zh="本地群聊 · 队长组建团队">LOCAL GROUP · CAPTAIN ASSIGNS THE TEAM</p>
 
       <h1 class="headline" id="headline" data-split>
-        <span class="hl-line" data-zh="提出目标，">Set the Goal.</span>
-        <span class="hl-line" data-zh="让 Agent 们协作完成。">Let Agents Work Together.</span>
+        <span class="hl-line" data-zh="队长组建团队，">The Captain forms the team.</span>
+        <span class="hl-line" data-zh="群聊一起完成任务。">The group does the work.</span>
       </h1>
 
-      <p class="subhead" data-zh="Tyche 是一个&lt;strong&gt;本地优先的多 Agent 协作工作空间&lt;/strong&gt;。让你已有的 Agent 共享上下文、讨论方案、在授权范围内执行并检查成果，减少你在它们之间转述和协调的工作。设定目标和权限，在需要补充信息或关键决策时介入。">Tyche is a <strong>local-first multi-Agent collaboration workspace</strong>. Your existing Agents share context, discuss approaches, carry out authorized work, and check results — with less relaying and coordinating from you. Set the goal and permissions, then step in when they need information or a key decision.</p>
+      <p class="subhead" data-zh="Tyche 是&lt;strong&gt;本地多 Agent 协作平台&lt;/strong&gt;，工作方式是群聊。队长根据任务创建成员、指派角色，并配置每个角色的 prompt、skills 和其他属性。小组在同一个房间里协作完成任务。">Tyche is a <strong>local multi-Agent collaboration platform</strong> built as a group chat. A Captain creates the members, assigns each role, and configures its prompt, skills, and the rest. The group then collaborates on the task in one room.</p>
 
       <div class="cta-row">
-        <a class="cta-primary magnet" href="https://github.com/Ryder-Sun/Tyche/releases/download/Tyche-V1.0.9/Tyche-1.0.9-arm64.dmg">
+        <a class="cta-primary magnet" href="https://github.com/Michaeltangseng/Tyche/releases/download/Tyche-V1.0.9/Tyche-1.0.9-arm64.dmg">
           <span class="cta-label" data-zh="下载 macOS 版">Download for macOS</span>
           <span class="cta-meta" data-zh="V1.0.9 · Apple 芯片">V1.0.9 · Apple silicon</span>
         </a>
-        <a class="cta-ghost" href="https://github.com/Ryder-Sun/Tyche" target="_blank" rel="noopener" data-zh="在 GitHub 查看 &lt;span aria-hidden=&quot;true&quot;&gt;↗&lt;/span&gt;">View on GitHub <span aria-hidden="true">↗</span></a>
+        <a class="cta-ghost" href="https://github.com/Michaeltangseng/Tyche" target="_blank" rel="noopener" data-zh="在 GitHub 查看 &lt;span aria-hidden=&quot;true&quot;&gt;↗&lt;/span&gt;">View on GitHub <span aria-hidden="true">↗</span></a>
       </div>
 
       <div class="trust">
@@ -190,8 +183,45 @@
           <span class="avatar-ring"><span class="avatar-dot"><img src="assets/agents/kimi.png" alt="Kimi Code" /></span></span>
           <span class="avatar-ring"><span class="avatar-dot"><img src="assets/agents/hermes.svg" alt="Hermes" /></span></span>
         </div>
-        <span class="trust-pill" data-zh="用你已有的 Agent CLI，共同推进一个任务。">One task — across the Agent CLIs you already run.</span>
+        <span class="trust-pill" data-zh="用你本机已有的 Agent，组成一个群。">Your local Agents, seated in one group.</span>
       </div>
+    </div>
+
+    <div class="crew" aria-hidden="true">
+      <div class="crew-room">
+        <div class="crew-captain">
+          <svg class="crew-ring" viewBox="0 0 64 64" fill="none">
+            <path pathLength="100" d="M40.98 20.73A15.2 15.2 0 1 1 23.02 20.73" />
+            <circle cx="32" cy="17.8" r="4" />
+          </svg>
+          <div>
+            <strong>Captain</strong>
+            <span>Assigning the room</span>
+          </div>
+        </div>
+        <div class="crew-seats">
+          <article class="crew-seat" style="--i:0">
+            <img src="assets/agents/claude.png" alt="" />
+            <div><strong>Claude</strong><small>Review lead</small></div>
+            <span class="crew-chip">Prompt</span>
+            <span class="crew-chip">Skills</span>
+          </article>
+          <article class="crew-seat" style="--i:1">
+            <img src="assets/agents/codex.svg" alt="" />
+            <div><strong>Codex</strong><small>Implementation</small></div>
+            <span class="crew-chip">Prompt</span>
+            <span class="crew-chip">Skills</span>
+          </article>
+          <article class="crew-seat" style="--i:2">
+            <img src="assets/agents/hermes.svg" alt="" />
+            <div><strong>Hermes</strong><small>Edge cases</small></div>
+            <span class="crew-chip">Prompt</span>
+            <span class="crew-chip">Skills</span>
+          </article>
+        </div>
+        <p class="crew-msg" data-zh="&lt;b&gt;队长&lt;/b&gt; 评审这次改动。Claude 负责评审，Codex 负责实现，Hermes 检查边界。"><b>Captain</b> Review this change. Claude leads, Codex implements, Hermes checks the edges.</p>
+      </div>
+    </div>
     </div>
 
     <div class="hero-stats" id="stats">
@@ -282,8 +312,8 @@
 
   <!-- ================= WORKFLOW ================= -->
   <section class="section workflow" id="workflow">
-    <p class="eyebrow reveal" data-reveal data-zh="从目标到协作">THE WORK CELL</p>
-    <h2 class="section-title reveal" data-reveal data-zh="设定任务，让工作小组继续推进。">Set up the task. Let the group move it forward.</h2>
+    <p class="eyebrow reveal" data-reveal data-zh="从目标到群聊">THE GROUP</p>
+    <h2 class="section-title reveal" data-reveal data-zh="队长组队，群聊把任务做完。">The Captain staffs the room. The group carries the task.</h2>
     <div class="steps" data-steps>
       <svg class="step-line" viewBox="0 0 1200 8" preserveAspectRatio="none" aria-hidden="true">
         <defs>
@@ -298,18 +328,18 @@
       </svg>
       <div class="step reveal" data-reveal style="--d:0s">
         <span class="step-num">01</span>
-        <h3 data-zh="选择成员">Select</h3>
-        <p data-zh="选择参与任务的本地 Agent。参与者由你指定，不会从候选池中自动分配。">Choose the local Agents and participants. Participants are always selected by you — never auto-assigned from a roster.</p>
+        <h3 data-zh="说出任务">State the task</h3>
+        <p data-zh="在群聊里说明要完成的事。队长据此决定需要哪些成员。">Describe the work in the group chat. The Captain uses that to decide who the room needs.</p>
       </div>
       <div class="step reveal" data-reveal style="--d:0.1s">
         <span class="step-num">02</span>
-        <h3 data-zh="设定边界">Scope</h3>
-        <p data-zh="明确目标、工作目录、上下文和权限。每次运行从冻结的任务快照开始。">Bound the goal, working directory, context, and permissions. Every run starts from a frozen task snapshot.</p>
+        <h3 data-zh="队长组队">Captain assigns</h3>
+        <p data-zh="队长创建成员并指派角色，配置每个角色的 prompt、skills 和其他属性。">The Captain creates the members, assigns each role, and configures its prompt, skills, and the rest.</p>
       </div>
       <div class="step reveal" data-reveal style="--d:0.2s">
         <span class="step-num">03</span>
-        <h3 data-zh="开始协作">Collaborate</h3>
-        <p data-zh="开启自动讨论，让 Agent 讨论方案、请求同伴贡献、执行授权工作并检查成果。">Start Auto Discussion so Agents can discuss, request contributions, carry out authorized work, and check deliverables.</p>
+        <h3 data-zh="群聊协作">Work in the group</h3>
+        <p data-zh="成员在同一个群里讨论、接手任务、互相检查。你不需要在他们之间来回转述。">Members discuss, take work, and check each other in the same group. You do not relay messages between them.</p>
       </div>
       <div class="step reveal" data-reveal style="--d:0.3s">
         <span class="step-num">04</span>
@@ -348,9 +378,9 @@
 
   <!-- ================= SCENARIO (animated stepper) ================= -->
   <section class="section scenario" id="scenario">
-    <p class="eyebrow reveal" data-reveal data-zh="一次协作演示">INSIDE AUTO DISCUSSION</p>
-    <h2 class="section-title reveal" data-reveal data-zh="把任务交给一个协作小组。">Give the task a team.</h2>
-    <p class="section-sub reveal" data-reveal data-zh="从 @ 同伴、并行分析到汇总建议，看看 Agent 如何接续推进一次代码评审。">From a mention to a shared plan. Watch Agents take a code review forward.</p>
+    <p class="eyebrow reveal" data-reveal data-zh="群聊里的一次协作">INSIDE THE GROUP</p>
+    <h2 class="section-title reveal" data-reveal data-zh="队长点名，成员在群里接上。">The Captain names the team. The group picks it up.</h2>
+    <p class="section-sub reveal" data-reveal data-zh="从队长指派角色，到成员在群聊里讨论、检查并给出下一步。">From a role assignment to the group chat. Watch the members review a change together.</p>
 
     <div class="scenario-stage reveal" data-reveal data-scenario>
       <div class="mac-titlebar">
@@ -549,7 +579,7 @@
         <h3 data-zh="&lt;span class=&quot;bnd-glyph bnd-no&quot;&gt;&lt;/span&gt; 能力边界"><span class="bnd-glyph bnd-no"></span> Isn't</h3>
         <ul>
           <li data-zh="不提供托管式 Agent 集群或通用 Agent 框架。">Not a hosted Agent fleet or general Agent framework.</li>
-          <li data-zh="不会从更大的候选池中自动选择参与者。">Not automatic participant selection from a larger roster.</li>
+          <li data-zh="队长只会从本机已有的 Agent 里组队，不会凭空创造未安装的成员。">The Captain staffs the room from Agents already on the machine. It does not invent members that are not installed.</li>
           <li data-zh="不保证每项任务都能在没有你参与的情况下完成。">Not a guarantee that every task finishes without your input.</li>
           <li data-zh="不是操作系统沙箱，写入仍通过本机 Shell 执行。">Not an operating-system sandbox — writes happen through your shell.</li>
           <li data-zh="并非完全离线，选定的 Agent 可能向自己的 CLI 服务商发送提示。">Not fully offline — a selected Agent may send prompts to its own CLI provider.</li>
@@ -562,7 +592,7 @@
   <section class="section faq" id="faq">
     <p class="eyebrow reveal" data-reveal data-zh="常见问题">ANSWERS</p>
     <h2 class="section-title reveal" data-reveal data-zh="开始使用前，你可能想了解。">Questions teams ask before adopting.</h2>
-    <p class="section-sub reveal" data-reveal data-zh="简明回答，详细说明请查看 &lt;a href=&quot;https://github.com/Ryder-Sun/Tyche/blob/main/architecture.md&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;架构文档 ↗&lt;/a&gt;。">Short, honest answers — the long versions live in <a href="https://github.com/Ryder-Sun/Tyche/blob/main/architecture.md" target="_blank" rel="noopener">architecture.md ↗</a>.</p>
+    <p class="section-sub reveal" data-reveal data-zh="简明回答，详细说明请查看 &lt;a href=&quot;https://github.com/Michaeltangseng/Tyche/blob/project-room-4/architecture.md&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;架构文档 ↗&lt;/a&gt;。">Short, honest answers — the long versions live in <a href="https://github.com/Michaeltangseng/Tyche/blob/project-room-4/architecture.md" target="_blank" rel="noopener">architecture.md ↗</a>.</p>
 
     <ul class="acc-list">
         <li class="acc-item reveal" data-reveal style="--d:0s">
@@ -625,7 +655,7 @@
             <span class="acc-icon" aria-hidden="true"></span>
           </button>
           <div class="acc-panel">
-            <p data-zh="按 Apache License 2.0 开源。商业使用、私人使用、修改和再分发均依照许可证条款进行。商用无需另行授权或支付许可费。Apache-2.0 不授予商标权，详见 &lt;a href=&quot;https://github.com/Ryder-Sun/Tyche/blob/main/COMMERCIAL_USE.md&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;商业使用说明 ↗&lt;/a&gt;。">Open source under the Apache License 2.0. Commercial use, private use, modification, and redistribution are permitted under the license terms. No separate commercial authorization or license fee is required. Apache-2.0 does not grant trademark rights — see <a href="https://github.com/Ryder-Sun/Tyche/blob/main/COMMERCIAL_USE.md" target="_blank" rel="noopener">COMMERCIAL_USE.md ↗</a>.</p>
+            <p data-zh="按 Apache License 2.0 开源。商业使用、私人使用、修改和再分发均依照许可证条款进行。商用无需另行授权或支付许可费。Apache-2.0 不授予商标权，详见 &lt;a href=&quot;https://github.com/Michaeltangseng/Tyche/blob/project-room-4/COMMERCIAL_USE.md&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;商业使用说明 ↗&lt;/a&gt;。">Open source under the Apache License 2.0. Commercial use, private use, modification, and redistribution are permitted under the license terms. No separate commercial authorization or license fee is required. Apache-2.0 does not grant trademark rights — see <a href="https://github.com/Michaeltangseng/Tyche/blob/project-room-4/COMMERCIAL_USE.md" target="_blank" rel="noopener">COMMERCIAL_USE.md ↗</a>.</p>
           </div>
         </li>
         <li class="acc-item reveal" data-reveal style="--d:0.3s">
@@ -650,20 +680,20 @@
 
   <!-- ================= CTA / FOOTER ================= -->
   <footer class="cta-final" id="download">
-    <h2 class="final-title" data-split data-zh="提出目标，让 Agent 们协作完成。">Set the goal. Let Agents work together.</h2>
-    <p class="final-sub" data-zh="V1.0.9 改进无限轮自动讨论的收尾和交付物认可，并修复认证状态及知识库图标。Agent 仍需有效的原生配置。&lt;a href=&quot;https://github.com/Ryder-Sun/Tyche/releases/tag/Tyche-V1.0.9&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;查看验证结果与已知限制 ↗&lt;/a&gt;">V1.0.9 improves unlimited discussion completion and delivery approval, Agent authentication status, and knowledge-base logos. Agents still need valid native configuration. <a href="https://github.com/Ryder-Sun/Tyche/releases/tag/Tyche-V1.0.9" target="_blank" rel="noopener">Read validation results and known limits ↗</a></p>
+    <h2 class="final-title" data-split data-zh="队长组建团队，群聊一起完成任务。">The Captain forms the team. The group does the work.</h2>
+    <p class="final-sub" data-zh="V1.0.9 改进无限轮自动讨论的收尾和交付物认可，并修复认证状态及知识库图标。Agent 仍需有效的原生配置。&lt;a href=&quot;https://github.com/Michaeltangseng/Tyche/releases/tag/Tyche-V1.0.9&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;查看验证结果与已知限制 ↗&lt;/a&gt;">V1.0.9 improves unlimited discussion completion and delivery approval, Agent authentication status, and knowledge-base logos. Agents still need valid native configuration. <a href="https://github.com/Michaeltangseng/Tyche/releases/tag/Tyche-V1.0.9" target="_blank" rel="noopener">Read validation results and known limits ↗</a></p>
     <div class="cta-row">
-      <a class="cta-primary magnet" href="https://github.com/Ryder-Sun/Tyche/releases/download/Tyche-V1.0.9/Tyche-1.0.9-arm64.dmg">
+      <a class="cta-primary magnet" href="https://github.com/Michaeltangseng/Tyche/releases/download/Tyche-V1.0.9/Tyche-1.0.9-arm64.dmg">
         <span class="cta-label" data-zh="下载 V1.0.9">Download V1.0.9</span>
         <span class="cta-meta" data-zh="DMG · Apple 芯片">DMG · Apple silicon</span>
       </a>
-      <a class="cta-ghost" href="https://github.com/Ryder-Sun/Tyche#readme" target="_blank" rel="noopener" data-zh="阅读中文说明 &lt;span aria-hidden=&quot;true&quot;&gt;↗&lt;/span&gt;">Read the README <span aria-hidden="true">↗</span></a>
+      <a class="cta-ghost" href="https://github.com/Michaeltangseng/Tyche#readme" target="_blank" rel="noopener" data-zh="阅读中文说明 &lt;span aria-hidden=&quot;true&quot;&gt;↗&lt;/span&gt;">Read the README <span aria-hidden="true">↗</span></a>
     </div>
     <div class="foot-meta">
       <img class="foot-wordmark" src="assets/tyche-wordmark-v3-dark.svg" alt="Tyche" data-theme-src="assets/tyche-wordmark-v3.svg" />
       <span data-zh="允许商用 · &lt;a href=&quot;LICENSE&quot;&gt;Apache-2.0&lt;/a&gt;">Commercial use permitted · <a href="LICENSE">Apache-2.0</a></span>
       <span data-zh="本地优先 · Electron · macOS 预览版">Local-first · Electron · macOS preview</span>
-      <a class="foot-link" href="https://github.com/Ryder-Sun/Tyche" target="_blank" rel="noopener">github.com/Ryder-Sun/Tyche</a>
+      <a class="foot-link" href="https://github.com/Michaeltangseng/Tyche" target="_blank" rel="noopener">github.com/Michaeltangseng/Tyche</a>
     </div>
   </footer>
 

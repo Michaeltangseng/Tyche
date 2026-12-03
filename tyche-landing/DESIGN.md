@@ -53,7 +53,7 @@ Solid ink headlines only — no gradient text, no shimmer on type.
 - **White pill nav**: bg `#fff`, radius 999, height 44–48, shadow `0 4px 14px rgba(0,0,0,0.16)`; links `nav-ink` 500, opacity .5/.78/1; active = three 3px coral dots under label.
 - **Primary CTA**: white pill, `nav-ink` 600, padding 12–13 × 22–28, glow `0 0 0 1px rgba(255,255,255,.15), 0 0 22px rgba(255,255,255,.32), 0 0 44px rgba(239,90,69,.18)`; hover translateY(-2px) scale(1.02).
 - **Dark pill**: `surface-raised`, text `#c8c8c8`; hover `surface-hover` + white text + translateY(-1px).
-- **Logo badge**: white circle 42–48px, Trace mark at 72% contain; hover scale(1.06).
+- **Logo badge**: 42px, the ring mark contained in the badge; hover scale(1.06).
 - **Card**: `surface` bg, `line` border, radius 16–20, padding 24–30; hover: coral-tinted border + cursor spotlight.
 - **Avatar ring** (agent logos): dark ring `#16191b` + `rgba(255,255,255,.35)` border, 5px padding, inner white disc; overlap -42%.
 - Buttons/links focus-visible: 2px coral outline, offset 2.

@@ -31,6 +31,8 @@ function setup(t) {
     trashRoot: path.join(home, 'trash'),
     home,
     catalog,
+    listRemote: async () => { throw new Error('offline') },
+    readRegistry: async () => { throw new Error('offline') },
   })
   const handlers = new Map()
   const opened = []
@@ -95,10 +97,11 @@ test('skill library IPC exposes only the catalog surface and validates input', a
     /SKILL_CONFIRM_MISMATCH/,
   )
 
-  const catalog = handlers.get('skill-library:market-catalog')()
-  assert.equal(catalog.length > 50, true)
-  assert.equal(catalog[0].id.includes('/'), true)
-  assert.equal(typeof catalog[0].installed, 'boolean')
+  const catalog = await handlers.get('skill-library:market-catalog')()
+  assert.equal(catalog.entries.length > 50, true)
+  assert.equal(catalog.sources.length >= 2, true)
+  assert.equal(catalog.entries[0].id.includes('/'), true)
+  assert.equal(typeof catalog.entries[0].installed, 'boolean')
   await assert.rejects(
     () => handlers.get('skill-library:market-install-catalog')({ id: '../escape' }),
     /SKILL_LIBRARY_INPUT_INVALID/,
