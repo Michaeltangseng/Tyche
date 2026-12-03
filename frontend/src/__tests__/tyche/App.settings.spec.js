@@ -140,7 +140,7 @@ describe('Tyche workbench', () => {
     })
 
     expect(wrapper.find('.onboarding-dialog').exists()).toBe(false)
-    expect(wrapper.get('.agent-discovery-overlay').find('.wave-physics-loader').exists()).toBe(true)
+    expect(wrapper.get('.agent-discovery-overlay').find('.agent-discovery-signal').exists()).toBe(true)
     expect(wrapper.get('.sidebar').attributes()).toHaveProperty('inert')
     expect(wrapper.get('.workspace-pane').attributes()).toHaveProperty('inert')
 
