@@ -34,8 +34,8 @@
     .map(function (el) { return { el: el, en: el.content }; });
   var englishTitle = doc.title;
   var readmeLink = doc.querySelector('a[href="https://github.com/Michaeltangseng/Tyche#readme"]');
-  var chineseTitle = "Tyche — 提出目标，让 Agent 们协作完成。";
-  var chineseDescription = "Tyche 是本地优先的多 Agent 协作工作空间。让你已有的 Agent 共享上下文、讨论方案、执行授权工作并检查成果，减少人工协调；需要补充信息或关键决策时再由你介入。";
+  var chineseTitle = "Tyche — 队长组建团队，群聊一起完成任务。";
+  var chineseDescription = "Tyche 是本地多 Agent 协作平台，工作方式是群聊。队长创建成员、指派角色，并配置 prompt、skills 和其他属性，小组在同一个房间里协作完成任务。";
   var schemaEl = doc.querySelector('script[type="application/ld+json"]');
   var englishSchema = JSON.parse(schemaEl.textContent);
   var faq = Array.from(doc.querySelectorAll(".acc-item"));
