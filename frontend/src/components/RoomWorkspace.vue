@@ -615,6 +615,7 @@ import { desktopApi } from '../desktop.js'
 import { distinctGlows } from '../role-portraits.js'
 import { roomMascot, roleFace, ROOM_MASCOTS, mascotById } from '../room-mascots.js'
 import RoomMascot from './RoomMascot.vue'
+import { displayChatTitle } from '../chat-title.js'
 import { t } from '../i18n.js'
 import { keptSkillIds, selectableSkills, skillTokenEstimate } from '../skillInventory.js'
 import { useRoomWorkspace } from '../composables/useRoomWorkspace.js'
@@ -786,7 +787,7 @@ const projectLabel = computed(() => snapshot.value?.room?.name || rooms.value.fi
 const activeChatLabel = computed(() => {
   const item = chat.value
   if (!item) return snapshot.value ? t('room.chat') : t('room.title')
-  return item.title
+  return displayChatTitle(item.title)
 })
 const composerCaptain = computed(() => roles.value.find(role => role.is_captain) || null)
 const userMascot = computed(() => mascotById(userPortrait.value))
@@ -1497,7 +1498,7 @@ function beginTitleEdit() {
   nextTick(() => {
     const el = titleText.value
     if (!el) return
-    el.textContent = chat.value?.title || ''
+    el.textContent = activeChatLabel.value || ''
     el.focus()
     const range = document.createRange()
     range.selectNodeContents(el)
@@ -1519,7 +1520,7 @@ async function commitTitleEdit(event) {
     titleEditCancelled = false
     return
   }
-  if (!next || next === chat.value?.title) return
+  if (!next || next === activeChatLabel.value || next === chat.value?.title) return
   await renameChat(next)
 }
 
