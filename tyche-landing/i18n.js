@@ -88,7 +88,7 @@
     toggle.setAttribute("aria-label", locale === "zh" ? "Switch to English" : "切换为中文");
     toggle.setAttribute("lang", locale === "zh" ? "en" : "zh-CN");
     readmeLink.href = locale === "zh"
-      ? "https://github.com/Michaeltangseng/Tyche/blob/main/README.zh-CN.md"
+      ? "https://github.com/Michaeltangseng/Tyche/blob/project-room-4/README.zh-CN.md"
       : "https://github.com/Michaeltangseng/Tyche#readme";
     window.tycheI18n.locale = locale;
     if (remember !== false) {
