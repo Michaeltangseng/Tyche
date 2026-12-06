@@ -1109,6 +1109,8 @@ function registerIpc() {
   })
   registerTrustedHandle('web-preview:show', input => webPreview.show(input))
   registerTrustedHandle('web-preview:hide', () => webPreview.hide())
+  registerTrustedHandle('web-preview:close', input => webPreview.close(input))
+  registerTrustedHandle('web-preview:destroy', () => webPreview.destroy())
 }
 
 const hasSingleInstanceLock = app.requestSingleInstanceLock()

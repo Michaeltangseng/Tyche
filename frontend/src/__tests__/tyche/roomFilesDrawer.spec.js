@@ -62,11 +62,14 @@ describe('room files drawer', () => {
     await wrapper.get('.web-preview-url').setValue('example.com/docs')
     await wrapper.get('.web-preview-bar').trigger('submit')
     await flushPromises()
-    expect(show).toHaveBeenCalledWith(expect.objectContaining({ url: 'https://example.com/docs' }))
-    expect(show).toHaveBeenCalledWith({
+    expect(show).toHaveBeenCalledWith(expect.objectContaining({
+      url: 'https://example.com/docs',
+      reload: true,
+    }))
+    expect(show).toHaveBeenCalledWith(expect.objectContaining({
       url: 'http://localhost:8080/',
       bounds: { x: 800, y: 48, width: 360, height: 640 },
-    })
+    }))
     await wrapper.get('.project-room-drawer-tabs button').trigger('click')
     await flushPromises()
     expect(hide).toHaveBeenCalled()

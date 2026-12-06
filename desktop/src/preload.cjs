@@ -271,6 +271,8 @@ if (isLocalDocument) Object.assign(desktopApi, {
   webPreview: Object.freeze({
     show: input => ipcRenderer.invoke('web-preview:show', input),
     hide: () => ipcRenderer.invoke('web-preview:hide'),
+    close: input => ipcRenderer.invoke('web-preview:close', input),
+    destroy: () => ipcRenderer.invoke('web-preview:destroy'),
   }),
   localAttachments: Object.freeze({
     pickAttachments: remainingCapacity => ipcRenderer.invoke(
